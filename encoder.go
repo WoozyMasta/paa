@@ -53,7 +53,11 @@ func (e *Encoder) EncodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 
 // EncodeWithOptionsAndMetadataHeaders writes img as PAA
 // and returns compact metadata headers collected during the same encode pass.
-func (e *Encoder) EncodeWithOptionsAndMetadataHeaders(w io.Writer, img image.Image, opts *EncodeOptions) (*MetadataHeaders, error) {
+func (e *Encoder) EncodeWithOptionsAndMetadataHeaders(
+	w io.Writer,
+	img image.Image,
+	opts *EncodeOptions,
+) (*MetadataHeaders, error) {
 	meta := &MetadataHeaders{}
 	if err := e.encodeWithOptions(w, img, opts, meta); err != nil {
 		return nil, err

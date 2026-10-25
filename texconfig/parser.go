@@ -31,10 +31,13 @@ func (v cfgValue) String() string {
 	switch v.Kind {
 	case cfgString:
 		return v.Str
+
 	case cfgNumber:
 		return strconv.Itoa(v.Int)
+
 	case cfgIdent:
 		return v.Str
+
 	default:
 		return v.Str
 	}
@@ -81,12 +84,15 @@ func buildTexConvertConfig(cfg *cfgFile) (TexConvertConfig, error) {
 	}
 
 	var hintsClass *cfgClass
+
 	for _, c := range cfg.Classes {
 		if strings.EqualFold(c.Name, "TextureHints") {
 			hintsClass = c
+
 			break
 		}
 	}
+
 	if hintsClass == nil {
 		return TexConvertConfig{}, ErrTextureHintsClassNotFound
 	}
@@ -102,16 +108,19 @@ func buildTexConvertConfig(cfg *cfgFile) (TexConvertConfig, error) {
 
 	// Resolve is a recursive function that resolves the properties of a class.
 	var resolve func(*cfgClass, map[string]bool) (map[string]cfgValue, error)
+
 	resolve = func(c *cfgClass, stack map[string]bool) (map[string]cfgValue, error) {
 		if props, ok := memo[c.Name]; ok {
 			return props, nil
 		}
+
 		if stack[c.Name] {
 			return nil, fmt.Errorf("inheritance cycle at %q", c.Name)
 		}
 
 		stack[c.Name] = true
 		props := make(map[string]cfgValue)
+
 		if c.Base != "" {
 			base, ok := classMap[c.Base]
 			if !ok {
@@ -169,6 +178,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if !ok {
 			return TextureHint{}, fmt.Errorf("unknown format %q in %s", v.String(), cls.Name)
 		}
+
 		h.Format = format
 	}
 
@@ -177,6 +187,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if !ok {
 			return TextureHint{}, fmt.Errorf("unknown mipmapFilter %q in %s", v.String(), cls.Name)
 		}
+
 		h.MipmapFilter = filter
 	}
 
@@ -185,6 +196,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if !ok {
 			return TextureHint{}, fmt.Errorf("unknown errorMetrics %q in %s", v.String(), cls.Name)
 		}
+
 		h.ErrorMetrics = metrics
 	}
 
@@ -193,6 +205,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("enableDXT in %s: %w", cls.Name, err)
 		}
+
 		h.EnableDXT = &b
 	}
 
@@ -201,6 +214,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("dynRange in %s: %w", cls.Name, err)
 		}
+
 		h.DynRange = &b
 	}
 
@@ -209,6 +223,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("autoreduce in %s: %w", cls.Name, err)
 		}
+
 		h.AutoReduce = &b
 	}
 
@@ -217,6 +232,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("virtualSwizzle in %s: %w", cls.Name, err)
 		}
+
 		h.VirtualSwz = &b
 	}
 
@@ -225,6 +241,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("dithering in %s: %w", cls.Name, err)
 		}
+
 		h.Dithering = &b
 	}
 
@@ -233,6 +250,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("limitSize in %s: %w", cls.Name, err)
 		}
+
 		h.LimitSize = n
 	}
 
@@ -241,6 +259,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("channelSwizzleR in %s: %w", cls.Name, err)
 		}
+
 		h.Swizzle.R = expr
 	}
 
@@ -249,6 +268,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("channelSwizzleG in %s: %w", cls.Name, err)
 		}
+
 		h.Swizzle.G = expr
 	}
 
@@ -257,6 +277,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("channelSwizzleB in %s: %w", cls.Name, err)
 		}
+
 		h.Swizzle.B = expr
 	}
 
@@ -265,6 +286,7 @@ func hintFromProps(cls *cfgClass, props map[string]cfgValue) (TextureHint, error
 		if err != nil {
 			return TextureHint{}, fmt.Errorf("channelSwizzleA in %s: %w", cls.Name, err)
 		}
+
 		h.Swizzle.A = expr
 	}
 
@@ -282,8 +304,10 @@ func cfgBool(v cfgValue) (bool, error) {
 		switch s {
 		case "true", "1":
 			return true, nil
+
 		case "false", "0":
 			return false, nil
+
 		default:
 			return false, fmt.Errorf("invalid bool %q", v.Str)
 		}
@@ -293,8 +317,10 @@ func cfgBool(v cfgValue) (bool, error) {
 		switch s {
 		case "true", "1":
 			return true, nil
+
 		case "false", "0":
 			return false, nil
+
 		default:
 			return false, fmt.Errorf("invalid bool %q", v.Str)
 		}
@@ -309,10 +335,13 @@ func cfgInt(v cfgValue) (int, error) {
 	switch v.Kind {
 	case cfgNumber:
 		return v.Int, nil
+
 	case cfgIdent:
 		return strconv.Atoi(v.Str)
+
 	case cfgString:
 		return strconv.Atoi(v.Str)
+
 	default:
 		return 0, ErrInvalidIntValue
 	}
@@ -322,6 +351,7 @@ func cfgInt(v cfgValue) (int, error) {
 func parseCfg(text string) (*cfgFile, error) {
 	lex := newLexer(text)
 	cfg := &cfgFile{Assignments: make(map[string]cfgValue)}
+
 	for {
 		tok, err := lex.peek()
 		if err != nil {
@@ -339,6 +369,7 @@ func parseCfg(text string) (*cfgFile, error) {
 			}
 
 			cfg.Classes = append(cfg.Classes, cls)
+
 			continue
 		}
 
@@ -349,6 +380,7 @@ func parseCfg(text string) (*cfgFile, error) {
 			}
 
 			cfg.Assignments[key] = val
+
 			continue
 		}
 
@@ -379,10 +411,12 @@ func parseClass(lex *lexer) (*cfgClass, error) {
 	// Parse the base class of the class.
 	if tok.typ == tokSymbol && tok.val == ":" {
 		_, _ = lex.next()
+
 		baseTok, err := lex.expect(tokIdent)
 		if err != nil {
 			return nil, err
 		}
+
 		cls.Base = baseTok.val
 	}
 
@@ -400,6 +434,7 @@ func parseClass(lex *lexer) (*cfgClass, error) {
 
 		if tok.typ == tokSymbol && tok.val == "}" {
 			_, _ = lex.next()
+
 			break
 		}
 
@@ -410,6 +445,7 @@ func parseClass(lex *lexer) (*cfgClass, error) {
 			}
 
 			cls.Classes = append(cls.Classes, child)
+
 			continue
 		}
 
@@ -420,6 +456,7 @@ func parseClass(lex *lexer) (*cfgClass, error) {
 			}
 
 			cls.Props[key] = val
+
 			continue
 		}
 
@@ -452,6 +489,7 @@ func parseAssignment(lex *lexer) (string, cfgValue, error) {
 
 	// Parse the value of the assignment.
 	var val cfgValue
+
 	switch valTok.typ {
 	case tokString:
 		val = cfgValue{Kind: cfgString, Str: valTok.val}
@@ -461,6 +499,7 @@ func parseAssignment(lex *lexer) (string, cfgValue, error) {
 		if err != nil {
 			return "", cfgValue{}, fmt.Errorf("invalid number %q", valTok.val)
 		}
+
 		val = cfgValue{Kind: cfgNumber, Int: n}
 
 	case tokIdent:

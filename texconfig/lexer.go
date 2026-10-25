@@ -48,6 +48,7 @@ func (l *lexer) peek() (token, error) {
 	}
 
 	l.peekTok = &tok
+
 	return tok, nil
 }
 
@@ -56,6 +57,7 @@ func (l *lexer) next() (token, error) {
 	if l.peekTok != nil {
 		tok := *l.peekTok
 		l.peekTok = nil
+
 		return tok, nil
 	}
 
@@ -63,6 +65,7 @@ func (l *lexer) next() (token, error) {
 	if err := l.skipSpaceAndComments(); err != nil {
 		return token{}, err
 	}
+
 	if l.pos >= len(l.src) {
 		return token{typ: tokEOF}, nil
 	}
@@ -72,6 +75,7 @@ func (l *lexer) next() (token, error) {
 	if isIdentStart(r) {
 		start := l.pos
 		l.pos++
+
 		for l.pos < len(l.src) && isIdentPart(l.src[l.pos]) {
 			l.pos++
 		}
@@ -83,6 +87,7 @@ func (l *lexer) next() (token, error) {
 	if isDigit(r) {
 		start := l.pos
 		l.pos++
+
 		for l.pos < len(l.src) && isDigit(l.src[l.pos]) {
 			l.pos++
 		}
@@ -94,7 +99,9 @@ func (l *lexer) next() (token, error) {
 	if r == '"' {
 		start := l.pos
 		l.pos++
+
 		var sb strings.Builder
+
 		for l.pos < len(l.src) {
 			c := l.src[l.pos]
 			if c == '\\' {
@@ -104,17 +111,21 @@ func (l *lexer) next() (token, error) {
 
 				next := l.src[l.pos+1]
 				sb.WriteRune(next)
+
 				l.pos += 2
+
 				continue
 			}
 
 			if c == '"' {
 				l.pos++
+
 				return token{typ: tokString, val: sb.String(), pos: start}, nil
 			}
 
 			// Parse the next token as a symbol.
 			sb.WriteRune(c)
+
 			l.pos++
 		}
 
@@ -129,6 +140,7 @@ func (l *lexer) next() (token, error) {
 	switch sym {
 	case "{", "}", ":", "=", ";":
 		return token{typ: tokSymbol, val: sym}, nil
+
 	default:
 		return token{}, fmt.Errorf("unexpected character %q", sym)
 	}
@@ -182,6 +194,7 @@ func (l *lexer) skipSpaceAndComments() error {
 		r := l.src[l.pos]
 		if isSpace(r) {
 			l.pos++
+
 			continue
 		}
 
@@ -193,6 +206,7 @@ func (l *lexer) skipSpaceAndComments() error {
 				for l.pos < len(l.src) && l.src[l.pos] != '\n' {
 					l.pos++
 				}
+
 				continue
 			}
 
@@ -202,8 +216,10 @@ func (l *lexer) skipSpaceAndComments() error {
 				for l.pos+1 < len(l.src) {
 					if l.src[l.pos] == '*' && l.src[l.pos+1] == '/' {
 						l.pos += 2
+
 						break
 					}
+
 					l.pos++
 				}
 

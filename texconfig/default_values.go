@@ -347,15 +347,19 @@ func boolPtr(v bool) *bool {
 // swizzle converts a string to a ChannelSwizzle.
 func swizzle(r, g, b, a string) ChannelSwizzle {
 	var s ChannelSwizzle
+
 	if r != "" {
 		s.R = mustSwizzleExpr(r)
 	}
+
 	if g != "" {
 		s.G = mustSwizzleExpr(g)
 	}
+
 	if b != "" {
 		s.B = mustSwizzleExpr(b)
 	}
+
 	if a != "" {
 		s.A = mustSwizzleExpr(a)
 	}

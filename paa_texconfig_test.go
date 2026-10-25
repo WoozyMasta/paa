@@ -29,14 +29,16 @@ func TestTexConfigHeadersFromPNG(t *testing.T) {
 
 	tests := makeTestCases()
 	for _, tc := range tests {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			img := tc.gen()
 			hint, ok := texconfig.Resolve(tc.name, cfg)
+
 			if !ok {
 				t.Fatalf("no texconfig hint for %s", tc.name)
 			}
+
 			var buf bytes.Buffer
+
 			if err := EncodeWithTexConfigOptions(&buf, img, tc.name, cfg, nil); err != nil {
 				t.Fatalf("encode: %v", err)
 			}
@@ -45,6 +47,7 @@ func TestTexConfigHeadersFromPNG(t *testing.T) {
 			if len(data) < 2 {
 				t.Fatalf("encoded data too short")
 			}
+
 			pax, ok := PaxTypeFromBytes(data[:2])
 			if !ok {
 				t.Fatalf("invalid PaxType")
@@ -54,9 +57,11 @@ func TestTexConfigHeadersFromPNG(t *testing.T) {
 			if len(taggs["CGVA"]) != 4 {
 				t.Fatalf("missing CGVA")
 			}
+
 			if len(taggs["CXAM"]) != 4 {
 				t.Fatalf("missing CXAM")
 			}
+
 			if len(taggs["SFFO"]) < 4 {
 				t.Fatalf("missing SFFO")
 			}
@@ -82,6 +87,7 @@ func TestTexConfigHeadersFromPNG(t *testing.T) {
 				if len(galf) != 4 || galf[0] != 2 {
 					t.Fatalf("detail map should have GALF=2, got %v", galf)
 				}
+
 				ziws := taggs["ZIWS"]
 				if len(ziws) != 4 || ziws[0] != 0x08 || ziws[1] != 0x00 || ziws[2] != 0x00 || ziws[3] != 0x00 {
 					t.Fatalf("detail map ZIWS mismatch: %v", ziws)
@@ -92,12 +98,15 @@ func TestTexConfigHeadersFromPNG(t *testing.T) {
 			if off == 0 || off+7 >= len(data) {
 				t.Fatalf("invalid SFFO offset %d", off)
 			}
+
 			w := int(binary.LittleEndian.Uint16(data[off:off+2]) & 0x7FFF)
 			h := int(binary.LittleEndian.Uint16(data[off+2 : off+4]))
 			size := int(data[off+4]) | int(data[off+5])<<8 | int(data[off+6])<<16
+
 			if w <= 0 || h <= 0 || size <= 0 {
 				t.Fatalf("invalid mip header w=%d h=%d size=%d", w, h, size)
 			}
+
 			if off+7+size > len(data) {
 				t.Fatalf("mip payload out of bounds")
 			}
@@ -165,41 +174,47 @@ const testImgSize = 64
 
 func genColor() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			r := uint8((x * 255) / (testImgSize - 1))
 			g := uint8((y * 255) / (testImgSize - 1))
 			b := uint8(((x + y) / 2 * 255) / (testImgSize - 1))
+
 			if (x/8+y/8)%2 == 0 {
 				b = 255 - b
 			}
+
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: 255})
 		}
 	}
+
 	return img
 }
 
 func genColorAlpha() image.Image {
 	img := genColor().(*image.NRGBA)
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			alpha := uint8((x + y) * 255 / (2 * (testImgSize - 1)))
 			c := img.NRGBAAt(x, y)
 			c.A = alpha
 			img.SetNRGBA(x, y, c)
 		}
 	}
+
 	return img
 }
 
 func genAlphaOnly() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			alpha := uint8((x * 255) / (testImgSize - 1))
 			img.SetNRGBA(x, y, color.NRGBA{R: 128, G: 128, B: 128, A: alpha})
 		}
 	}
+
 	return img
 }
 
@@ -214,56 +229,64 @@ func genMaskPalette() image.Image {
 	}
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	cell := testImgSize / 4
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			pi := ((y / cell) * 4) + (x / cell)
 			pi = pi % len(palette)
 			img.SetNRGBA(x, y, palette[pi])
 		}
 	}
+
 	return img
 }
 
 func genMCONoise() image.Image {
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			v := uint8(rng.Intn(256))
 			img.SetNRGBA(x, y, color.NRGBA{R: v, G: v, B: v, A: 255})
 		}
 	}
+
 	return img
 }
 
 func genMacro() image.Image {
 	img := genColor().(*image.NRGBA)
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			c := img.NRGBAAt(x, y)
 			alpha := uint8((x * 255) / (testImgSize - 1))
 			c.A = alpha
 			img.SetNRGBA(x, y, c)
 		}
 	}
+
 	return img
 }
 
 func genDetail() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			alpha := uint8((x ^ y) & 0xFF)
 			img.SetNRGBA(x, y, color.NRGBA{R: 128, G: 128, B: 128, A: alpha})
 		}
 	}
+
 	return img
 }
 
 func genColoredDetail() image.Image {
 	img := genColor().(*image.NRGBA)
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			c := img.NRGBAAt(x, y)
 			c.R = uint8((int(c.R) + 128) / 2)
 			c.G = uint8((int(c.G) + 128) / 2)
@@ -272,54 +295,60 @@ func genColoredDetail() image.Image {
 			img.SetNRGBA(x, y, c)
 		}
 	}
+
 	return img
 }
 
 func genDTSMDI() image.Image {
 	img := genSpecular().(*image.NRGBA)
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			c := img.NRGBAAt(x, y)
 			c.R = uint8((x * 255) / (testImgSize - 1))
 			img.SetNRGBA(x, y, c)
 		}
 	}
+
 	return img
 }
 
 func genSpecular() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			r := uint8((x * 255) / (testImgSize - 1))
 			g := uint8((y * 255) / (testImgSize - 1))
 			b := uint8(((x + y) * 255) / (2 * (testImgSize - 1)))
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: 255})
 		}
 	}
+
 	return img
 }
 
 func genAS() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			g := uint8((x * 255) / (testImgSize - 1))
 			img.SetNRGBA(x, y, color.NRGBA{R: 0, G: g, B: 0, A: 255})
 		}
 	}
+
 	return img
 }
 
 func genADS() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			g := uint8((x * 255) / (testImgSize - 1))
 			b := uint8((y * 255) / (testImgSize - 1))
 			img.SetNRGBA(x, y, color.NRGBA{R: 0, G: g, B: b, A: 255})
 		}
 	}
+
 	return img
 }
 
@@ -329,8 +358,8 @@ func genADSHQ() image.Image {
 
 func genPR() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			r := uint8((x * 255) / (testImgSize - 1))
 			g := uint8(((x + y) * 255) / (2 * (testImgSize - 1)))
 			b := uint8((y * 255) / (testImgSize - 1))
@@ -338,13 +367,14 @@ func genPR() image.Image {
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
 		}
 	}
+
 	return img
 }
 
 func genSky() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			t := float64(y) / float64(testImgSize-1)
 			r := uint8(40 + t*40)
 			g := uint8(80 + t*60)
@@ -352,13 +382,14 @@ func genSky() image.Image {
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: 255})
 		}
 	}
+
 	return img
 }
 
 func genThermal() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+	for y := range testImgSize {
+		for x := range testImgSize {
 			r := uint8((x * 255) / (testImgSize - 1))
 			g := uint8((y * 255) / (testImgSize - 1))
 			b := uint8(((x + y) * 255) / (2 * (testImgSize - 1)))
@@ -366,15 +397,12 @@ func genThermal() image.Image {
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
 		}
 	}
+
 	return img
 }
 
 func genNormal() image.Image {
 	return genNormalBase(false, false)
-}
-
-func genNormalAlpha() image.Image {
-	return genNormalBase(true, false)
 }
 
 func genNormalParallax() image.Image {
@@ -387,29 +415,34 @@ func genNormalNoise() image.Image {
 
 func genNormalSpec() image.Image {
 	img := genNormal().(*image.NRGBA)
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			c := img.NRGBAAt(x, y)
 			c.A = uint8((x * 255) / (testImgSize - 1))
 			img.SetNRGBA(x, y, c)
 		}
 	}
+
 	return img
 }
 
 func genNormalBase(alphaGradient, addNoise bool) image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	rng := rand.New(rand.NewSource(1))
-	for y := 0; y < testImgSize; y++ {
-		for x := 0; x < testImgSize; x++ {
+
+	for y := range testImgSize {
+		for x := range testImgSize {
 			u := (float64(x)/float64(testImgSize-1))*2.0 - 1.0
 			v := (float64(y)/float64(testImgSize-1))*2.0 - 1.0
 
 			var nx, ny, nz float64
+
 			if x < testImgSize/2 && y < testImgSize/2 {
 				lu := u*2.0 + 1.0
 				lv := v*2.0 + 1.0
 				d := 1.0 - lu*lu - lv*lv
+
 				if d > 0 {
 					nx, ny, nz = lu, lv, math.Sqrt(d)
 				} else {
@@ -440,6 +473,7 @@ func genNormalBase(alphaGradient, addNoise bool) image.Image {
 			b := uint8((nz*0.5 + 0.5) * 255)
 
 			a := uint8(255)
+
 			if alphaGradient {
 				if x >= testImgSize/2 && y < testImgSize/2 {
 					fx := float64(x-testImgSize/2) / float64(testImgSize/2-1)
@@ -451,6 +485,7 @@ func genNormalBase(alphaGradient, addNoise bool) image.Image {
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
 		}
 	}
+
 	return img
 }
 
@@ -458,8 +493,10 @@ func clamp(v, lo, hi int) int {
 	if v < lo {
 		return lo
 	}
+
 	if v > hi {
 		return hi
 	}
+
 	return v
 }

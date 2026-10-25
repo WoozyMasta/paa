@@ -37,8 +37,11 @@ func TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints(t *testing.T) {
 		clone.DisableLZO != source.DisableLZO {
 		t.Fatalf("clone lost config fields: %#v", clone)
 	}
-	if len(clone.Hints) != 1 || clone.Hints[0].ClassName != source.Hints[0].ClassName ||
-		clone.Hints[0].Extends != source.Hints[0].Extends || clone.Hints[0].Pattern != source.Hints[0].Pattern {
+
+	if len(clone.Hints) != 1 ||
+		clone.Hints[0].ClassName != source.Hints[0].ClassName ||
+		clone.Hints[0].Extends != source.Hints[0].Extends ||
+		clone.Hints[0].Pattern != source.Hints[0].Pattern {
 		t.Fatalf("clone lost hint values: %#v", clone.Hints)
 	}
 
@@ -56,6 +59,7 @@ func TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints(t *testing.T) {
 		clone.Hints[0].VirtualSwz,
 		clone.Hints[0].Dithering,
 	}
+
 	for i, sourcePointer := range sourcePointers {
 		if clonePointers[i] == sourcePointer || *clonePointers[i] != *sourcePointer {
 			t.Fatalf("hint bool %d was not copied independently", i)
@@ -64,6 +68,7 @@ func TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints(t *testing.T) {
 
 	*clone.Hints[0].EnableDXT = false
 	*source.Hints[0].DynRange = true
+
 	if !*source.Hints[0].EnableDXT || *clone.Hints[0].DynRange {
 		t.Fatal("mutating one config changed the other")
 	}
@@ -72,7 +77,12 @@ func TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints(t *testing.T) {
 func TestTexConvertConfigClonePreservesNilPointers(t *testing.T) {
 	clone := (TexConvertConfig{Hints: []TextureHint{{}}}).Clone()
 	hint := clone.Hints[0]
-	if hint.EnableDXT != nil || hint.DynRange != nil || hint.AutoReduce != nil || hint.VirtualSwz != nil || hint.Dithering != nil {
+
+	if hint.EnableDXT != nil ||
+		hint.DynRange != nil ||
+		hint.AutoReduce != nil ||
+		hint.VirtualSwz != nil ||
+		hint.Dithering != nil {
 		t.Fatalf("clone did not preserve nil pointers: %#v", hint)
 	}
 }
@@ -105,10 +115,15 @@ func TestDefaultTexConvertConfigReturnsIndependentClone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DefaultTexConvertConfig() after set error = %v", err)
 	}
-	if first.ConvertVersion != want.ConvertVersion || !first.ApplyDefaultErrorMetrics ||
-		!first.UseSRGBFromDynRange || !first.DisableAutoReduce || !first.DisableLZO {
+
+	if first.ConvertVersion != want.ConvertVersion ||
+		!first.ApplyDefaultErrorMetrics ||
+		!first.UseSRGBFromDynRange ||
+		!first.DisableAutoReduce ||
+		!first.DisableLZO {
 		t.Fatalf("SetDefaultTexConvertConfig lost fields: %#v", first)
 	}
+
 	*first.Hints[0].EnableDXT = false
 	first.DisableLZO = false
 
@@ -116,6 +131,7 @@ func TestDefaultTexConvertConfigReturnsIndependentClone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second DefaultTexConvertConfig() error = %v", err)
 	}
+
 	if !*second.Hints[0].EnableDXT || !second.DisableLZO {
 		t.Fatal("mutating returned default changed stored config")
 	}

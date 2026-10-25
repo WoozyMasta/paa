@@ -34,6 +34,7 @@ func Resolve(name string, cfg TexConvertConfig) (TextureHint, bool) {
 func ResolveTexConvert(name string, cfg TexConvertConfig) (TextureHint, bool) {
 	base := assetBaseName(name)
 	lower := strings.ToLower(base)
+
 	for _, hint := range cfg.Hints {
 		pattern := strings.ToLower(hint.Pattern)
 		if pattern == "" {
@@ -66,6 +67,7 @@ func ResolveTexConvertDefault(name string) (TextureHint, bool, error) {
 	}
 
 	hint, ok := ResolveTexConvert(name, cfg)
+
 	return hint, ok, nil
 }
 
@@ -99,6 +101,7 @@ func wildcardMatch(pattern, s string) bool {
 		if pi < len(p) && (p[pi] == '?' || p[pi] == str[si]) {
 			pi++
 			si++
+
 			continue
 		}
 
@@ -107,6 +110,7 @@ func wildcardMatch(pattern, s string) bool {
 			starIdx = pi
 			match = si
 			pi++
+
 			continue
 		}
 
@@ -115,6 +119,7 @@ func wildcardMatch(pattern, s string) bool {
 			pi = starIdx + 1
 			match++
 			si = match
+
 			continue
 		}
 

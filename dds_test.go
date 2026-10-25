@@ -23,6 +23,7 @@ func TestEncodeFromContainersRejectsInvalidMipSize(t *testing.T) {
 			name: "DDS",
 			call: func(out *bytes.Buffer) error {
 				dds := &bcn.DDS{Format: bcn.FormatDXT1, Width: 8, Height: 8, Faces: []bcn.Face{{Mipmaps: mipmaps}}}
+
 				return EncodeFromDDS(out, dds, nil)
 			},
 		},
@@ -30,6 +31,7 @@ func TestEncodeFromContainersRejectsInvalidMipSize(t *testing.T) {
 			name: "KTX",
 			call: func(out *bytes.Buffer) error {
 				ktx := &bcn.KTX{Format: bcn.FormatDXT1, Width: 8, Height: 8, Faces: []bcn.Face{{Mipmaps: mipmaps}}}
+
 				return EncodeFromKTX(out, ktx, nil)
 			},
 		},
@@ -38,9 +40,11 @@ func TestEncodeFromContainersRejectsInvalidMipSize(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
+
 			if err := tt.call(&out); !errors.Is(err, ErrInsufficientData) {
 				t.Fatalf("encode error = %v, want ErrInsufficientData", err)
 			}
+
 			if out.Len() != 0 {
 				t.Fatalf("encode wrote %d bytes before rejecting mip size", out.Len())
 			}
@@ -60,6 +64,7 @@ func TestDirectExportRejectsNonCanonicalMipDimensions(t *testing.T) {
 	if _, err := p.ToDDS(); !errors.Is(err, ErrInvalidDimensions) {
 		t.Fatalf("ToDDS error = %v, want ErrInvalidDimensions", err)
 	}
+
 	if _, err := p.ToKTX(); !errors.Is(err, ErrInvalidDimensions) {
 		t.Fatalf("ToKTX error = %v, want ErrInvalidDimensions", err)
 	}
@@ -73,9 +78,11 @@ func TestCompressDirectMipPropagatesLZOFailure(t *testing.T) {
 		&EncodeOptions{LZOLevel: 9},
 		func(src, dst []byte, opts *lzo.CompressOptions) ([]byte, error) {
 			called = true
+
 			if opts == nil || opts.Level != 9 {
 				t.Fatalf("LZO options = %v, want level 9", opts)
 			}
+
 			return nil, wantErr
 		},
 	)
@@ -83,9 +90,11 @@ func TestCompressDirectMipPropagatesLZOFailure(t *testing.T) {
 	if !called {
 		t.Fatal("LZO compressor was not called")
 	}
+
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("compression error = %v, want injected LZO failure", err)
 	}
+
 	if compressed != nil || useLZO {
 		t.Fatalf("compression result = (%d bytes, useLZO=%t), want no result", len(compressed), useLZO)
 	}
@@ -106,8 +115,12 @@ func TestDirectDDSKTXRoundTripCanonicalDXTMipChains(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mipmaps := make([][]byte, 0, 4)
 			width, height := 8, 8
+
 			for range 4 {
-				mipmaps = append(mipmaps, bytes.Repeat([]byte{byte(width + height)}, expectedMipSize(tt.pax, width, height)))
+				mipmaps = append(
+					mipmaps,
+					bytes.Repeat([]byte{byte(width + height)}, expectedMipSize(tt.pax, width, height)),
+				)
 				width = max(1, width/2)
 				height = max(1, height/2)
 			}
@@ -115,6 +128,7 @@ func TestDirectDDSKTXRoundTripCanonicalDXTMipChains(t *testing.T) {
 			for _, container := range []string{"DDS", "KTX"} {
 				t.Run(container, func(t *testing.T) {
 					var encoded bytes.Buffer
+
 					switch container {
 					case "DDS":
 						in := &bcn.DDS{Format: tt.format, Width: 8, Height: 8, Faces: []bcn.Face{{Mipmaps: mipmaps}}}
@@ -133,22 +147,26 @@ func TestDirectDDSKTXRoundTripCanonicalDXTMipChains(t *testing.T) {
 					if err != nil {
 						t.Fatalf("DecodePAA: %v", err)
 					}
+
 					if len(paa.MipMaps) != len(mipmaps) {
 						t.Fatalf("decoded mip count = %d, want %d", len(paa.MipMaps), len(mipmaps))
 					}
 
 					var exported [][]byte
+
 					if container == "DDS" {
 						out, err := paa.ToDDS()
 						if err != nil {
 							t.Fatalf("ToDDS: %v", err)
 						}
+
 						exported = out.Faces[0].Mipmaps
 					} else {
 						out, err := paa.ToKTX()
 						if err != nil {
 							t.Fatalf("ToKTX: %v", err)
 						}
+
 						exported = out.Faces[0].Mipmaps
 					}
 

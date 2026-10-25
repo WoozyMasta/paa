@@ -44,6 +44,7 @@ func TestSRGBQuality(t *testing.T) {
 			orig := mustDecodeImage(t, path)
 
 			var buf bytes.Buffer
+
 			if err := Encode(&buf, orig); err != nil {
 				t.Fatalf("Encode: %v", err)
 			}
@@ -95,6 +96,7 @@ func TestExportSRGBSamples(t *testing.T) {
 		if idx := strings.LastIndex(s, ".*"); idx >= 0 {
 			s = s[:idx]
 		}
+
 		suffixes = append(suffixes, s)
 	}
 
@@ -102,6 +104,7 @@ func TestExportSRGBSamples(t *testing.T) {
 	if err := os.RemoveAll(outDir); err != nil {
 		t.Fatalf("clean %s: %v", outDir, err)
 	}
+
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		t.Fatalf("mkdir %s: %v", outDir, err)
 	}
@@ -125,6 +128,7 @@ func TestExportSRGBSamples(t *testing.T) {
 			if encErr != nil {
 				os.Remove(outPath)
 				t.Logf("skip %s%s: %v", base, suffix, encErr)
+
 				continue
 			}
 
@@ -137,11 +141,14 @@ func TestExportSRGBSamples(t *testing.T) {
 // srgbFixtures returns all JPEG and PNG files in testdata/srgb/.
 func srgbFixtures(t *testing.T) []string {
 	t.Helper()
+
 	var out []string
+
 	for _, pat := range []string{"*.jpg", "*.jpeg", "*.png"} {
 		m, _ := filepath.Glob(filepath.Join("testdata", "srgb", pat))
 		out = append(out, m...)
 	}
+
 	return out
 }
 
@@ -167,7 +174,9 @@ func mustDecodeImage(t *testing.T, path string) image.Image {
 // between two images over the RGB channels, ignoring alpha.
 func imagePSNR(a, b image.Image) float64 {
 	bounds := a.Bounds()
+
 	var mse float64
+
 	n := 0
 
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {

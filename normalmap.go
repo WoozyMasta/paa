@@ -39,10 +39,12 @@ func swizzleNormalMapInto(dst, src *image.NRGBA) *image.NRGBA {
 			if d > 0 {
 				nzRec := math.Sqrt(d)
 				z8Rec := uint8(clamp01(nzRec*0.5+0.5) * 255)
+
 				if z8Rec > b8 {
 					b8 = z8Rec
 				}
 			}
+
 			z8 := b8
 
 			dst.Pix[do+0] = 0        // A_display = 255 - R = 255
@@ -105,9 +107,11 @@ func clamp01(f float64) float64 {
 	if f < 0 {
 		return 0
 	}
+
 	if f > 1 {
 		return 1
 	}
+
 	return f
 }
 
@@ -120,6 +124,7 @@ func clamp01(f float64) float64 {
 func applySwizzlePayload(img image.Image, tag [4]byte) *image.NRGBA {
 	src := toNRGBA(img)
 	b := src.Bounds()
+
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		row := (y - b.Min.Y) * src.Stride
 		for x := b.Min.X; x < b.Max.X; x++ {
@@ -136,6 +141,7 @@ func applySwizzlePayload(img image.Image, tag [4]byte) *image.NRGBA {
 func applyADSHQSwizzle(img image.Image) *image.NRGBA {
 	src := toNRGBA(img)
 	b := src.Bounds()
+
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		row := (y - b.Min.Y) * src.Stride
 		for x := b.Min.X; x < b.Max.X; x++ {
@@ -169,18 +175,23 @@ func ziwsChannelValue(tag, r, g, b, a byte) byte {
 	switch tag {
 	case 0x08:
 		return 255
+
 	case 0x09:
 		return 0
 	}
 
 	var value byte
+
 	switch tag & 0x03 {
 	case 0:
 		value = a
+
 	case 1:
 		value = r
+
 	case 2:
 		value = g
+
 	case 3:
 		value = b
 	}
@@ -197,8 +208,10 @@ func toNRGBA(img image.Image) *image.NRGBA {
 	if n, ok := img.(*image.NRGBA); ok {
 		return n
 	}
+
 	b := img.Bounds()
 	out := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
+
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			c := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)

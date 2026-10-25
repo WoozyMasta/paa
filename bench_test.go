@@ -57,6 +57,7 @@ func buildMainFlowBenchFixture() (*mainFlowBenchFixture, error) {
 	}
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		return nil, err
 	}
@@ -84,15 +85,18 @@ func requireMainFlowBenchFixture(b *testing.B) *mainFlowBenchFixture {
 
 func BenchmarkMainFlowEncode(b *testing.B) {
 	f := requireMainFlowBenchFixture(b)
+
 	var buf bytes.Buffer
+
 	buf.Grow(len(f.encodedPAA))
 
 	b.ReportAllocs()
 	b.SetBytes(int64(len(f.img.Pix)))
 	b.ResetTimer()
 
-	for range b.N {
+	for b.Loop() {
 		buf.Reset()
+
 		if err := EncodeWithOptions(&buf, f.img, f.encodeOpts); err != nil {
 			b.Fatalf("encode: %v", err)
 		}
@@ -108,7 +112,7 @@ func BenchmarkMainFlowDecode(b *testing.B) {
 	b.SetBytes(int64(len(f.encodedPAA)))
 	b.ResetTimer()
 
-	for range b.N {
+	for b.Loop() {
 		img, err := Decode(bytes.NewReader(f.encodedPAA))
 		if err != nil {
 			b.Fatalf("decode: %v", err)
@@ -120,15 +124,18 @@ func BenchmarkMainFlowDecode(b *testing.B) {
 
 func BenchmarkMainFlowRoundTrip(b *testing.B) {
 	f := requireMainFlowBenchFixture(b)
+
 	var buf bytes.Buffer
+
 	buf.Grow(len(f.encodedPAA))
 
 	b.ReportAllocs()
 	b.SetBytes(int64(len(f.img.Pix)))
 	b.ResetTimer()
 
-	for range b.N {
+	for b.Loop() {
 		buf.Reset()
+
 		if err := EncodeWithOptions(&buf, f.img, f.encodeOpts); err != nil {
 			b.Fatalf("encode: %v", err)
 		}
@@ -151,7 +158,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for range b.N {
+		for b.Loop() {
 			meta, err := DecodeMetadata(bytes.NewReader(f.encodedPAA))
 			if err != nil {
 				b.Fatalf("decode metadata: %v", err)
@@ -166,7 +173,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for range b.N {
+		for b.Loop() {
 			meta, err := DecodeMetadataHeaders(bytes.NewReader(f.encodedPAA))
 			if err != nil {
 				b.Fatalf("decode metadata headers: %v", err)
@@ -181,7 +188,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for range b.N {
+		for b.Loop() {
 			meta, err := DecodeMetadataBytes(f.encodedPAA)
 			if err != nil {
 				b.Fatalf("decode metadata bytes: %v", err)
@@ -196,7 +203,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for range b.N {
+		for b.Loop() {
 			meta, err := DecodeMetadataHeadersBytes(f.encodedPAA)
 			if err != nil {
 				b.Fatalf("decode metadata headers bytes: %v", err)
@@ -208,11 +215,12 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 
 	b.Run("HeadersDecoder", func(b *testing.B) {
 		dec := NewDecoder()
+
 		b.ReportAllocs()
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for range b.N {
+		for b.Loop() {
 			meta, err := dec.DecodeMetadataHeaders(bytes.NewReader(f.encodedPAA))
 			if err != nil {
 				b.Fatalf("decode metadata headers: %v", err)
@@ -237,6 +245,7 @@ var (
 // encoded PAA, shared by the Encoder/Decoder reuse benchmarks.
 func benchReuseSetup(b *testing.B) {
 	b.Helper()
+
 	if benchReuseImg != nil {
 		return
 	}
@@ -262,12 +271,14 @@ func benchReuseSetup(b *testing.B) {
 	}
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		b.Fatalf("setup encode: %v", err)
 	}
 
 	benchReuseImg = img
 	benchReuseOpts = opts
+
 	benchReusePAA = append([]byte(nil), buf.Bytes()...)
 }
 
@@ -275,33 +286,43 @@ func benchReuseSetup(b *testing.B) {
 // with a reused Encoder (steady-state near-zero allocations).
 func BenchmarkEncoderReuse(b *testing.B) {
 	benchReuseSetup(b)
+
 	opts := benchReuseOpts
 
 	b.Run("Package", func(b *testing.B) {
 		var buf bytes.Buffer
+
 		buf.Grow(len(benchReusePAA))
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReuseImg.Pix)))
-		for range b.N {
+
+		for b.Loop() {
 			buf.Reset()
+
 			if err := EncodeWithOptions(&buf, benchReuseImg, opts); err != nil {
 				b.Fatal(err)
 			}
+
 			benchReuseSinkN = buf.Len()
 		}
 	})
 
 	b.Run("Encoder", func(b *testing.B) {
 		enc := NewEncoder()
+
 		var buf bytes.Buffer
+
 		buf.Grow(len(benchReusePAA))
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReuseImg.Pix)))
-		for range b.N {
+
+		for b.Loop() {
 			buf.Reset()
+
 			if err := enc.EncodeWithOptions(&buf, benchReuseImg, opts); err != nil {
 				b.Fatal(err)
 			}
+
 			benchReuseSinkN = buf.Len()
 		}
 	})
@@ -311,29 +332,35 @@ func BenchmarkEncoderReuse(b *testing.B) {
 // with a reused Decoder (steady-state near-zero allocations).
 func BenchmarkDecoderReuse(b *testing.B) {
 	benchReuseSetup(b)
+
 	opts := &DecodeOptions{BCn: &bcn.DecodeOptions{Workers: 1}}
 
 	b.Run("Package", func(b *testing.B) {
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReusePAA)))
-		for range b.N {
+
+		for b.Loop() {
 			img, err := DecodeWithOptions(bytes.NewReader(benchReusePAA), opts)
 			if err != nil {
 				b.Fatal(err)
 			}
+
 			benchReuseSinkImg = img
 		}
 	})
 
 	b.Run("Decoder", func(b *testing.B) {
 		dec := NewDecoder()
+
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReusePAA)))
-		for range b.N {
+
+		for b.Loop() {
 			img, err := dec.DecodeWithOptions(bytes.NewReader(benchReusePAA), opts)
 			if err != nil {
 				b.Fatal(err)
 			}
+
 			benchReuseSinkImg = img
 		}
 	})

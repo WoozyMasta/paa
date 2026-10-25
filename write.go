@@ -59,6 +59,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 	}
 
 	preflightType := PaxDXT1
+
 	if opts != nil {
 		if opts.Type != 0 {
 			preflightType = opts.Type
@@ -66,6 +67,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 			preflightType = PaxDXT5
 		}
 	}
+
 	if err := validateMipDimensions(preflightType, width, height); err != nil {
 		return err
 	}
@@ -84,15 +86,19 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 		hasAlpha               bool
 		statsDone              chan struct{}
 	)
+
 	computeStats := func() {
 		avgR, avgG, avgB, avgA, maxR, maxG, maxB, maxA, hasAlpha = imageStats(statImg)
 	}
+
 	if opts != nil && (opts.Type != 0 || opts.NormalMapSwizzle) {
 		statsDone = make(chan struct{})
+
 		go func() {
 			computeStats()
 			close(statsDone)
 		}()
+
 		defer func() { <-statsDone }()
 	} else {
 		// hasAlpha is needed now to choose the type.
@@ -100,13 +106,17 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 	}
 
 	var paxType PaxType
+
 	switch {
 	case opts != nil && opts.Type != 0:
 		paxType = opts.Type
+
 	case opts != nil && opts.NormalMapSwizzle:
 		paxType = PaxDXT5
+
 	case hasAlpha:
 		paxType = PaxDXT5
+
 	default:
 		paxType = PaxDXT1
 	}
@@ -121,6 +131,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 			MipHeaders: make([]MipHeader, 0, maxSFFOOffsets),
 		}
 	}
+
 	if paxType == PaxDXT2 || paxType == PaxDXT4 {
 		return ErrUnsupportedFormat
 	}
@@ -131,6 +142,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 	minMipSize := 4
 	useSRGB := false
 	filter := texconfig.MipmapFilterDefault
+
 	if !isDXT(paxType) {
 		minMipSize = 1
 	}
@@ -140,15 +152,19 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 		if opts.GenerateMipmaps != nil {
 			generateMips = *opts.GenerateMipmaps
 		}
+
 		if opts.MaxMipCount > 0 {
 			maxMipCount = opts.MaxMipCount
 		}
+
 		if opts.MinMipSize > 0 {
 			minMipSize = opts.MinMipSize
 		}
+
 		if opts.UseSRGB {
 			useSRGB = true
 		}
+
 		if opts.MipmapFilter != nil {
 			filter = *opts.MipmapFilter
 		}
@@ -156,6 +172,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 
 	// BCn encoder options (quality/refinement/workers).
 	var bcnOpts *bcn.EncodeOptions
+
 	if opts != nil && opts.BCn != nil {
 		bcnOpts = opts.BCn
 	}
@@ -167,17 +184,21 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 
 	// ZIWS tag is written in canonical order: 0x05, 0x04, 0x02, 0x03 for nohq.
 	var ziwsTag [4]byte
+
 	if opts != nil {
 		if opts.WriteNohqSwizzleTag {
 			writeZIWS = true
 			ziwsTag = [4]byte{0x05, 0x04, 0x02, 0x03}
 		}
+
 		if opts.WriteSwizzleTag {
 			writeZIWS = true
 			ziwsTag = opts.SwizzleTag
 		}
+
 		if opts.WriteGALF {
 			writeGALF = true
+
 			if opts.GALFValue != 0 {
 				galfValue = opts.GALFValue
 			}
@@ -203,6 +224,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 		for _, m := range e.mipPool {
 			mipImages = append(mipImages, m)
 			bounds := m.Bounds()
+
 			if bounds.Dx() <= minMipSize || bounds.Dy() <= minMipSize {
 				break
 			}
@@ -210,11 +232,14 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 	} else {
 		mipImages = append(mipImages, statImg)
 	}
+
 	e.mipImages = mipImages
 
 	e.mips = e.mips[:0]
+
 	for i, m := range mipImages {
 		encodeImg := m
+
 		if opts != nil {
 			applySwizzle := opts.Swizzle != nil && !opts.SkipSwizzle && !opts.Swizzle.IsIdentity()
 			if opts.NormalMapSwizzle || applySwizzle {
@@ -228,6 +253,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 				} else {
 					e.transform = copyNRGBAInto(e.transform, src)
 				}
+
 				if applySwizzle {
 					applyChannelSwizzleInPlace(e.transform, *opts.Swizzle)
 				}
@@ -237,63 +263,80 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 		}
 
 		var data []byte
+
 		useLZ := false
 
 		if isDXT(paxType) {
 			var format bcn.Format
+
 			switch paxType {
 			case PaxDXT1:
 				format = bcn.FormatDXT1
+
 			case PaxDXT3:
 				format = bcn.FormatDXT3
+
 			case PaxDXT5:
 				format = bcn.FormatDXT5
+
 			default:
 				return ErrUnsupportedFormat
 			}
 
 			var encErr error
+
 			e.dxtBuf, _, _, encErr = bcn.EncodeImageInto(e.dxtBuf, encodeImg, format, bcnOpts)
 			if encErr != nil {
 				return encErr
 			}
+
 			dxt := e.dxtBuf
 
 			// Retain each mip's payload in its own reusable buffer; the transient
 			// dxtBuf is overwritten by the next mip. Per-mip LZO is used only when
 			// it reduces size, otherwise the raw DXT is retained.
 			buf := e.payload(i)
+
 			if opts != nil && opts.UseLZO {
 				required := lzo.MaxCompressedSize(len(dxt))
 				if cap(buf) < required {
 					buf = make([]byte, required)
 				}
+
 				var lzoOpts *lzo.CompressOptions
+
 				if opts.LZOLevel > 1 {
 					lzoOpts = &lzo.CompressOptions{Level: opts.LZOLevel}
 				}
+
 				comp, cerr := lzo.CompressInto(dxt, buf[:required], lzoOpts)
 				if cerr != nil {
 					return cerr
 				}
+
 				if len(comp) < len(dxt) {
 					data = comp
 					useLZ = true
 				}
 			}
+
 			if !useLZ {
 				if cap(buf) < len(dxt) {
 					buf = make([]byte, len(dxt))
 				}
+
 				buf = buf[:len(dxt)]
 				copy(buf, dxt)
+
 				data = buf
 			}
+
 			e.payloads[i] = buf
 		} else {
 			// Non-DXT formats always use LZSS, so retain both raw and compressed storage
 			// across mips and repeated Encoder calls.
 			var perr error
+
 			e.rawBuf, perr = encodePixelFormatInto(e.rawBuf, paxType, encodeImg)
 			if perr != nil {
 				return perr
@@ -303,7 +346,9 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 			if opts != nil && opts.LZSSSearchLimit > 0 {
 				searchLimit = opts.LZSSSearchLimit
 			}
+
 			buf := e.payload(i)
+
 			comp, cerr := lzss.AppendCompress(buf[:0], e.rawBuf, &lzss.CompressOptions{
 				Checksum:    lzss.ChecksumSigned,
 				SearchLimit: searchLimit,
@@ -326,6 +371,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 			useLZ: useLZ,
 		})
 	}
+
 	mips := e.mips
 	if err := validateMipBlocks(paxType, mips); err != nil {
 		return err
@@ -350,18 +396,20 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 		maxR, maxG, maxB, maxA = 255, 255, 255, 255
 	}
 
-	//nolint:gosec // stats are uint8-range by construction.
 	avgTag := [4]byte{uint8(avgB), uint8(avgG), uint8(avgR), uint8(avgA)}
 	maxTag := [4]byte{maxB, maxG, maxR, maxA}
+
 	if meta != nil {
 		meta.HasAverageColor = true
 		meta.AverageColor = avgTag
 		meta.HasMaxColor = true
 		meta.MaxColor = maxTag
 	}
+
 	if err := writeGGATTag(w, "CGVA", avgTag[:]); err != nil {
 		return err
 	}
+
 	if err := writeGGATTag(w, "CXAM", maxTag[:]); err != nil {
 		return err
 	}
@@ -372,10 +420,12 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 			meta.HasGALF = true
 			meta.GALF = uint32(galfValue)
 		}
+
 		if err := writeGGATTag(w, "GALF", []byte{galfValue, 0, 0, 0}); err != nil {
 			return err
 		}
 	}
+
 	if writeZIWS {
 		if err := writeGGATTag(w, "ZIWS", ziwsTag[:]); err != nil {
 			return err
@@ -387,17 +437,21 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 	if writeGALF {
 		offset += 16
 	}
+
 	if writeZIWS {
 		offset += 16
 	}
+
 	offset += 76 + 2
-	baseOffset := uint32(offset) //nolint:gosec // G115
+	baseOffset := uint32(offset)
 
 	var sffo [64]byte
+
 	// Fill offsets for each mip (max 16 entries), relative to file start.
 	off := int(baseOffset)
 	for i := 0; i < len(mips) && i < maxSFFOOffsets; i++ {
-		binary.LittleEndian.PutUint32(sffo[i*4:i*4+4], uint32(off)) //nolint:gosec // G115
+		binary.LittleEndian.PutUint32(sffo[i*4:i*4+4], uint32(off))
+
 		off += 2 + 2 + 3 + len(mips[i].data)
 	}
 
@@ -424,6 +478,7 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 			})
 		}
 	}
+
 	if err := writeGGATTag(w, "SFFO", sffo[:]); err != nil {
 		return err
 	}
@@ -463,28 +518,36 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 // writeGGATTag writes one canonical GGAT tag header and payload.
 func writeGGATTag(w io.Writer, name string, payload []byte) error {
 	var header [12]byte
+
 	copy(header[0:4], "GGAT")
 	copy(header[4:8], name)
 
 	//nolint:gosec // PAA tag payload sizes fit uint32.
 	binary.LittleEndian.PutUint32(header[8:12], uint32(len(payload)))
+
 	if _, err := w.Write(header[:]); err != nil {
 		return err
 	}
 
 	_, err := w.Write(payload)
+
 	return err
 }
 
 // writeMipHeader writes the fixed width, height, and 24-bit payload-size fields.
 func writeMipHeader(w io.Writer, width, height uint16, dataLen uint32) error {
-	var header [7]byte
-	var size [4]byte
+	var (
+		header [7]byte
+		size   [4]byte
+	)
+
 	binary.LittleEndian.PutUint16(header[0:2], width)
 	binary.LittleEndian.PutUint16(header[2:4], height)
 	binary.LittleEndian.PutUint32(size[:], dataLen)
 	copy(header[4:], size[:3])
+
 	_, err := w.Write(header[:])
+
 	return err
 }
 
@@ -513,12 +576,15 @@ func imageStats(img image.Image) (avgR, avgG, avgB, avgA uint64, maxR, maxG, max
 			if r8 > maxR {
 				maxR = r8
 			}
+
 			if g8 > maxG {
 				maxG = g8
 			}
+
 			if b8 > maxB {
 				maxB = b8
 			}
+
 			if a8 > maxA {
 				maxA = a8
 			}
@@ -541,6 +607,7 @@ func nrgbaImageStats(img *image.NRGBA) (avgR, avgG, avgB, avgA uint64, maxR, max
 	bounds := img.Bounds()
 	width := bounds.Dx()
 	height := bounds.Dy()
+
 	if width <= 0 || height <= 0 {
 		return 0, 0, 0, 0, 0, 0, 0, 0, false
 	}
@@ -566,19 +633,22 @@ func nrgbaImageStats(img *image.NRGBA) (avgR, avgG, avgB, avgA uint64, maxR, max
 			if r8 > maxR {
 				maxR = r8
 			}
+
 			if g8 > maxG {
 				maxG = g8
 			}
+
 			if b8 > maxB {
 				maxB = b8
 			}
+
 			if a8 > maxA {
 				maxA = a8
 			}
 		}
 	}
 
-	pixelCount := uint64(width) * uint64(height) //nolint:gosec // bounds are non-negative
+	pixelCount := uint64(width) * uint64(height)
 	avgR /= pixelCount
 	avgG /= pixelCount
 	avgB /= pixelCount

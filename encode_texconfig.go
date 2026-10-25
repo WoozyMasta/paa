@@ -36,10 +36,12 @@ func EncodeWithTexConfigOptions(
 		if !cfg.DisableLZO {
 			opts.UseLZO = true
 		}
+
 		opts.ForceCXAMFull = isDXT(opts.Type) || opts.Type == 0
 		if cfg.ApplyDefaultErrorMetrics {
 			ensureBCnOptions(opts).RGBWeights = &bcn.RGBWeights{R: 5, G: 9, B: 2}
 		}
+
 		if override != nil {
 			applyEncodeOverrides(opts, override)
 		}
@@ -53,6 +55,7 @@ func EncodeWithTexConfigOptions(
 	}
 
 	img = autoReduceIfNeeded(img, hint, cfg)
+
 	opts, err := EncodeOptionsFromHint(img, hint, cfg, skipSwizzle)
 	if err != nil {
 		return err
@@ -122,12 +125,15 @@ func EncodeOptionsFromHint(
 	if isDXT(paxType) && !cfg.DisableLZO {
 		opts.UseLZO = true
 	}
+
 	if isDXT(paxType) {
 		opts.ForceCXAMFull = true
 	}
+
 	if paxType == PaxARGB4 {
 		opts.ForceCXAMFull = true
 	}
+
 	if paxType == PaxARGBA5 || paxType == PaxARGB8 {
 		opts.ForceCXAMFull = true
 	}
@@ -140,11 +146,13 @@ func EncodeOptionsFromHint(
 			if err != nil {
 				return nil, err
 			}
+
 			if ok {
 				opts.WriteSwizzleTag = true
 				opts.SwizzleTag = tag
 			}
 		}
+
 		if !skipSwizzle {
 			opts.Swizzle = &hint.Swizzle
 		} else {
@@ -171,8 +179,10 @@ func EncodeOptionsFromHint(
 	switch hint.ErrorMetrics {
 	case texconfig.ErrorMetricsDistance:
 		ensureBCnOptions(opts).RGBWeights = &bcn.RGBWeights{R: 5, G: 5, B: 0}
+
 	case texconfig.ErrorMetricsNormalMap:
 		ensureBCnOptions(opts).RGBWeights = &bcn.RGBWeights{R: 5, G: 5, B: 5}
+
 	case texconfig.ErrorMetricsDefault:
 		if cfg.ApplyDefaultErrorMetrics {
 			ensureBCnOptions(opts).RGBWeights = &bcn.RGBWeights{R: 5, G: 9, B: 2}
@@ -188,6 +198,7 @@ func EncodeOptionsFromHint(
 		filter := hint.MipmapFilter
 		opts.MipmapFilter = &filter
 	}
+
 	if cfg.UseSRGBFromDynRange && hint.DynRange != nil && *hint.DynRange {
 		opts.UseSRGB = true
 	}
@@ -220,9 +231,11 @@ func scanAlpha(img image.Image) alphaStats {
 				if a < 255 {
 					stats.hasAlpha = true
 				}
+
 				if a < 0xF0 {
 					stats.allHigh = false
 				}
+
 				if a != 0 && a != 255 {
 					stats.isBinary = false
 				}
@@ -240,12 +253,15 @@ func scanAlpha(img image.Image) alphaStats {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			_, _, _, a := img.At(x, y).RGBA()
 			a8 := uint8(a >> 8) //nolint:gosec // G115
+
 			if a8 < 255 {
 				stats.hasAlpha = true
 			}
+
 			if a8 < 0xF0 {
 				stats.allHigh = false
 			}
+
 			if a8 != 0 && a8 != 255 {
 				stats.isBinary = false
 			}
@@ -269,13 +285,16 @@ func selectPaxType(stats alphaStats, hint texconfig.TextureHint) (PaxType, error
 		if stats.allHigh || !stats.hasAlpha || stats.isBinary {
 			return PaxDXT1, nil
 		}
+
 		return PaxDXT5, nil
 
 	// Supported DXT formats.
 	case texconfig.TexFormatDXT1:
 		return PaxDXT1, nil
+
 	case texconfig.TexFormatDXT3:
 		return PaxDXT3, nil
+
 	case texconfig.TexFormatDXT5:
 		return PaxDXT5, nil
 
@@ -286,14 +305,17 @@ func selectPaxType(stats alphaStats, hint texconfig.TextureHint) (PaxType, error
 	// Supported non-DXT formats.
 	case texconfig.TexFormatARGB4444:
 		return PaxARGB4, nil
+
 	case texconfig.TexFormatARGB1555:
 		return PaxARGBA5, nil
+
 	case texconfig.TexFormatAI88:
 		return PaxGRAYA, nil
 
 	// Unsupported non-DXT formats.
 	case texconfig.TexFormatP8:
 		return 0, ErrUnsupportedFormat
+
 	default:
 		return 0, ErrUnsupportedFormat
 	}
@@ -322,17 +344,21 @@ func autoReduceIfNeeded(img image.Image, hint texconfig.TextureHint, cfg texconf
 	useSRGB := cfg.UseSRGBFromDynRange && hint.DynRange != nil && *hint.DynRange
 	w, h := b.Dx(), b.Dy()
 	level := 0
+
 	for w > hint.LimitSize || h > hint.LimitSize {
 		if w > 1 {
 			w >>= 1
 		}
+
 		if h > 1 {
 			h >>= 1
 		}
+
 		level++
 	}
 
 	mips := bcn.GenerateMipmapsN(img, level+1, useSRGB)
+
 	return mips[len(mips)-1]
 }
 
@@ -345,6 +371,7 @@ func applyEncodeOverrides(dst *EncodeOptions, override *EncodeOptions) {
 	if override.BCn != nil {
 		dst.BCn = mergeBCnOptions(dst.BCn, override.BCn)
 	}
+
 	if override.SkipSwizzle {
 		dst.SkipSwizzle = true
 		dst.Swizzle = nil
@@ -379,28 +406,35 @@ func mergeBCnOptions(dst *bcn.EncodeOptions, override *bcn.EncodeOptions) *bcn.E
 			ref := *override.Refinement
 			clone.Refinement = &ref
 		}
+
 		return &clone
 	}
 
 	if override.RGBWeights != nil {
 		dst.RGBWeights = override.RGBWeights
 	}
+
 	if override.Refinement != nil {
 		ref := *override.Refinement
 		dst.Refinement = &ref
 	}
+
 	if override.QualityLevel != 0 {
 		dst.QualityLevel = override.QualityLevel
 	}
+
 	if override.Workers != 0 {
 		dst.Workers = override.Workers
 	}
+
 	if override.GenerateMipmaps {
 		dst.GenerateMipmaps = true
 	}
+
 	if override.UseSRGB {
 		dst.UseSRGB = true
 	}
+
 	if override.AlphaThreshold != 0 {
 		dst.AlphaThreshold = override.AlphaThreshold
 	}
@@ -416,8 +450,10 @@ func shouldSkipSwizzle(img image.Image, hint texconfig.TextureHint) bool {
 
 	if usesAlphaForRGB(hint.Swizzle) {
 		minA, maxA, minRGB, maxRGB := alphaAndRGBRange(img)
+
 		return minA == 255 && maxA == 255 && minRGB != maxRGB
 	}
+
 	return false
 }
 
@@ -426,6 +462,7 @@ func isDetailHint(hint texconfig.TextureHint) bool {
 	switch hint.ClassName {
 	case "detail", "detail_short":
 		return true
+
 	default:
 		return false
 	}
@@ -484,24 +521,31 @@ func alphaAndRGBRange(img image.Image) (minA, maxA uint8, minRGB, maxRGB uint8) 
 			if c.A < minA {
 				minA = c.A
 			}
+
 			if c.A > maxA {
 				maxA = c.A
 			}
+
 			if c.R < minRGB {
 				minRGB = c.R
 			}
+
 			if c.G < minRGB {
 				minRGB = c.G
 			}
+
 			if c.B < minRGB {
 				minRGB = c.B
 			}
+
 			if c.R > maxRGB {
 				maxRGB = c.R
 			}
+
 			if c.G > maxRGB {
 				maxRGB = c.G
 			}
+
 			if c.B > maxRGB {
 				maxRGB = c.B
 			}

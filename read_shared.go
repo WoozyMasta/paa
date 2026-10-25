@@ -42,6 +42,7 @@ func ensureSeeker(r io.Reader) (io.Reader, io.Seeker, error) {
 	}
 
 	br := bytes.NewReader(data)
+
 	return br, br, nil
 }
 
@@ -50,6 +51,7 @@ func readAllLimited(r io.Reader, limit int64) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if int64(len(data)) > limit {
 		return nil, ErrInputTooLarge
 	}
@@ -60,6 +62,7 @@ func readAllLimited(r io.Reader, limit int64) ([]byte, error) {
 // readPaxType reads and validates first 2 bytes as pax type.
 func readPaxType(r io.Reader) (PaxType, error) {
 	var header [2]byte
+
 	if _, err := io.ReadFull(r, header[:]); err != nil {
 		return 0, err
 	}
@@ -90,10 +93,12 @@ func remainingBytes(r io.Reader) (int64, bool) {
 	if err != nil {
 		return 0, false
 	}
+
 	end, err := s.Seek(0, io.SeekEnd)
 	if err != nil {
 		return 0, false
 	}
+
 	if _, err := s.Seek(cur, io.SeekStart); err != nil {
 		return 0, false
 	}
@@ -115,8 +120,10 @@ func checkMipBudget(width, height int) error {
 func readGGATTags(r io.Reader) (map[string][]byte, error) {
 	tags := make(map[string][]byte, 8)
 	tagCount := 0
+
 	for {
 		var sig [4]byte
+
 		if _, err := io.ReadFull(r, sig[:]); err != nil {
 			return nil, err
 		}
@@ -124,17 +131,20 @@ func readGGATTags(r io.Reader) (map[string][]byte, error) {
 		if string(sig[:]) != "GGAT" {
 			break
 		}
+
 		tagCount++
 		if tagCount > maxGGATTags {
 			return nil, ErrTooManyTags
 		}
 
 		var nameBuf [4]byte
+
 		if _, err := io.ReadFull(r, nameBuf[:]); err != nil {
 			return nil, err
 		}
 
 		var size uint32
+
 		if err := binary.Read(r, binary.LittleEndian, &size); err != nil {
 			return nil, err
 		}
@@ -166,12 +176,16 @@ type firstMipTags struct {
 // without retaining unrelated GGAT payloads.
 func readFirstMipTags(r io.Reader) (firstMipTags, error) {
 	var tags firstMipTags
+
 	tagCount := 0
+
 	for {
 		var sig [4]byte
+
 		if _, err := io.ReadFull(r, sig[:]); err != nil {
 			return firstMipTags{}, err
 		}
+
 		if sig != [4]byte{'G', 'G', 'A', 'T'} {
 			break
 		}
@@ -182,14 +196,17 @@ func readFirstMipTags(r io.Reader) (firstMipTags, error) {
 		}
 
 		var name [4]byte
+
 		if _, err := io.ReadFull(r, name[:]); err != nil {
 			return firstMipTags{}, err
 		}
 
 		var size uint32
+
 		if err := binary.Read(r, binary.LittleEndian, &size); err != nil {
 			return firstMipTags{}, err
 		}
+
 		if err := checkGGATTagSize(r, name[:], size); err != nil {
 			return firstMipTags{}, err
 		}
@@ -200,14 +217,18 @@ func readFirstMipTags(r io.Reader) (firstMipTags, error) {
 			if err != nil {
 				return firstMipTags{}, err
 			}
+
 			tags.offsets = offsets
 			tags.offsetCount = count
+
 		case [4]byte{'Z', 'I', 'W', 'S'}:
 			ok, err := readTagPrefixAndDiscard(r, size, tags.swizzle[:])
 			if err != nil {
 				return firstMipTags{}, err
 			}
+
 			tags.hasSwizzle = ok
+
 		default:
 			if err := discardN(r, int64(size)); err != nil {
 				return firstMipTags{}, err
@@ -225,17 +246,22 @@ func readFirstMipTags(r io.Reader) (firstMipTags, error) {
 // readSFFOOffsetsFixed returns up to the 16 SFFO offsets defined by the PAA format.
 func readSFFOOffsetsFixed(r io.Reader, size uint32) ([maxSFFOOffsets]uint32, int, error) {
 	var offsets [maxSFFOOffsets]uint32
+
 	if err := validateSFFOSize(uint64(size)); err != nil {
 		return offsets, 0, err
 	}
 
 	count := 0
+
 	var raw [4]byte
+
 	remaining := size
+
 	for i := 0; i < len(offsets) && remaining >= 4; i++ {
 		if _, err := io.ReadFull(r, raw[:]); err != nil {
 			return offsets, 0, err
 		}
+
 		remaining -= 4
 
 		if offset := binary.LittleEndian.Uint32(raw[:]); offset != 0 && count < len(offsets) {
@@ -243,6 +269,7 @@ func readSFFOOffsetsFixed(r io.Reader, size uint32) ([maxSFFOOffsets]uint32, int
 			count++
 		}
 	}
+
 	if remaining > 0 {
 		if err := discardN(r, int64(remaining)); err != nil {
 			return offsets, 0, err
@@ -263,6 +290,7 @@ func checkGGATTagSize(r io.Reader, name []byte, size uint32) error {
 	if size > maxGGATTagBytes {
 		return fmt.Errorf("%w: tag %q size %d, limit %d", ErrTagTooLarge, name, size, maxGGATTagBytes)
 	}
+
 	if rem, ok := remainingBytes(r); ok && int64(size) > rem {
 		return fmt.Errorf("%w: tag %q size %d, %d remain", ErrTagSizeExceedsInput, name, size, rem)
 	}
@@ -275,6 +303,7 @@ func validateSFFOSize(size uint64) error {
 	if size > maxSFFOBytes {
 		return fmt.Errorf("%w: SFFO size %d, limit %d", ErrTagTooLarge, size, maxSFFOBytes)
 	}
+
 	if size%4 != 0 {
 		return fmt.Errorf("%w: SFFO size %d is not a multiple of 4", ErrInvalidSFFO, size)
 	}
@@ -298,6 +327,7 @@ func sffoOffsetsRaw(sffo []byte) ([]uint32, error) {
 	if len(sffo) > maxSFFOBytes {
 		return nil, fmt.Errorf("%w: SFFO size %d, limit %d", ErrTagTooLarge, len(sffo), maxSFFOBytes)
 	}
+
 	if err := validateSFFOSize(uint64(len(sffo))); err != nil {
 		return nil, err
 	}

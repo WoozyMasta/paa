@@ -22,6 +22,7 @@ func TestResolveTexConvertPathSeparators(t *testing.T) {
 			if !ok {
 				t.Fatalf("Resolve(%q) did not match", name)
 			}
+
 			if hint.ClassName != "NormalMap" {
 				t.Fatalf("Resolve(%q) class = %q, want NormalMap", name, hint.ClassName)
 			}

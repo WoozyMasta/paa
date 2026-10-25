@@ -57,6 +57,7 @@ type MipHeader struct {
 // For DXT formats, width top bit is masked out when LZO flag is present.
 func DecodeMetadata(r io.Reader) (*Metadata, error) {
 	var err error
+
 	r, seeker, err := ensureSeeker(r)
 	if err != nil {
 		return nil, err
@@ -89,6 +90,7 @@ func DecodeMetadataBytes(data []byte) (*Metadata, error) {
 // It extracts only Type, MipHeaders and commonly used tags: CGVA, CXAM, GALF.
 func DecodeMetadataHeaders(r io.Reader) (*MetadataHeaders, error) {
 	var err error
+
 	r, seeker, err := ensureSeeker(r)
 	if err != nil {
 		return nil, err
@@ -107,25 +109,31 @@ func DecodeMetadataHeaders(r io.Reader) (*MetadataHeaders, error) {
 		}
 		tagCount int
 	)
+
 	for {
 		var sig [4]byte
+
 		if _, err := io.ReadFull(r, sig[:]); err != nil {
 			return nil, err
 		}
+
 		if string(sig[:]) != "GGAT" {
 			break
 		}
+
 		tagCount++
 		if tagCount > maxGGATTags {
 			return nil, ErrTooManyTags
 		}
 
 		var name [4]byte
+
 		if _, err := io.ReadFull(r, name[:]); err != nil {
 			return nil, err
 		}
 
 		var size uint32
+
 		if err := binary.Read(r, binary.LittleEndian, &size); err != nil {
 			return nil, err
 		}
@@ -140,28 +148,36 @@ func DecodeMetadataHeaders(r io.Reader) (*MetadataHeaders, error) {
 			if _, err := io.ReadFull(r, sffo); err != nil {
 				return nil, err
 			}
+
 		case "CGVA":
 			ok, err := readTagPrefixAndDiscard(r, size, headers.AverageColor[:])
 			if err != nil {
 				return nil, err
 			}
+
 			headers.HasAverageColor = ok
+
 		case "CXAM":
 			ok, err := readTagPrefixAndDiscard(r, size, headers.MaxColor[:])
 			if err != nil {
 				return nil, err
 			}
+
 			headers.HasMaxColor = ok
+
 		case "GALF":
 			var raw [4]byte
+
 			ok, err := readTagPrefixAndDiscard(r, size, raw[:])
 			if err != nil {
 				return nil, err
 			}
+
 			headers.HasGALF = ok
 			if ok {
 				headers.GALF = binary.LittleEndian.Uint32(raw[:])
 			}
+
 		default:
 			if err := discardN(r, int64(size)); err != nil {
 				return nil, err
@@ -178,7 +194,9 @@ func DecodeMetadataHeaders(r io.Reader) (*MetadataHeaders, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	headers.MipHeaders = mipHeaders
+
 	return headers, nil
 }
 
@@ -195,6 +213,7 @@ func DecodeMetadataHeadersBytes(data []byte) (*MetadataHeaders, error) {
 // copy it if you need to retain it across iterations.
 func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 	var err error
+
 	r, seeker, err := ensureSeeker(r)
 	if err != nil {
 		return MetadataHeaders{}, err
@@ -210,27 +229,33 @@ func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 		sffoSize int
 		tagCount int
 	)
+
 	headers.Type = pType
 
 	for {
 		var sig [4]byte
+
 		if _, err := io.ReadFull(r, sig[:]); err != nil {
 			return MetadataHeaders{}, err
 		}
+
 		if string(sig[:]) != "GGAT" {
 			break
 		}
+
 		tagCount++
 		if tagCount > maxGGATTags {
 			return MetadataHeaders{}, ErrTooManyTags
 		}
 
 		var name [4]byte
+
 		if _, err := io.ReadFull(r, name[:]); err != nil {
 			return MetadataHeaders{}, err
 		}
 
 		var size uint32
+
 		if err := binary.Read(r, binary.LittleEndian, &size); err != nil {
 			return MetadataHeaders{}, err
 		}
@@ -245,6 +270,7 @@ func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 			if _, err := io.ReadFull(r, d.sffo); err != nil {
 				return MetadataHeaders{}, err
 			}
+
 			sffoSize = int(size)
 
 		case "CGVA":
@@ -252,6 +278,7 @@ func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 			if err != nil {
 				return MetadataHeaders{}, err
 			}
+
 			headers.HasAverageColor = ok
 
 		case "CXAM":
@@ -259,14 +286,17 @@ func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 			if err != nil {
 				return MetadataHeaders{}, err
 			}
+
 			headers.HasMaxColor = ok
 
 		case "GALF":
 			var raw [4]byte
+
 			ok, err := readTagPrefixAndDiscard(r, size, raw[:])
 			if err != nil {
 				return MetadataHeaders{}, err
 			}
+
 			headers.HasGALF = ok
 			if ok {
 				headers.GALF = binary.LittleEndian.Uint32(raw[:])
@@ -285,15 +315,18 @@ func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 	}
 
 	d.mipHeaders = d.mipHeaders[:0]
+
 	for _, offset := range offsets {
 		if _, err := seeker.Seek(int64(offset), io.SeekStart); err != nil {
 			return MetadataHeaders{}, err
 		}
 
 		var w, h uint16
+
 		if err := binary.Read(r, binary.LittleEndian, &w); err != nil {
 			return MetadataHeaders{}, err
 		}
+
 		if err := binary.Read(r, binary.LittleEndian, &h); err != nil {
 			return MetadataHeaders{}, err
 		}
@@ -310,11 +343,18 @@ func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 	}
 
 	headers.MipHeaders = d.mipHeaders
+
 	return headers, nil
 }
 
 // buildMetadataFromOffsets creates Metadata from already parsed SFFO offsets.
-func buildMetadataFromOffsets(r io.Reader, seeker io.Seeker, pType PaxType, tags map[string][]byte, offsets []uint32) (*Metadata, error) {
+func buildMetadataFromOffsets(
+	r io.Reader,
+	seeker io.Seeker,
+	pType PaxType,
+	tags map[string][]byte,
+	offsets []uint32,
+) (*Metadata, error) {
 	headers, err := readMipHeadersByOffsets(r, seeker, pType, offsets)
 	if err != nil {
 		return nil, err
@@ -336,11 +376,13 @@ func readMipHeadersByOffsets(r io.Reader, seeker io.Seeker, pType PaxType, offse
 		}
 
 		var w uint16
+
 		if err := binary.Read(r, binary.LittleEndian, &w); err != nil {
 			return nil, err
 		}
 
 		var h uint16
+
 		if err := binary.Read(r, binary.LittleEndian, &h); err != nil {
 			return nil, err
 		}
@@ -369,6 +411,7 @@ func readTagPrefixAndDiscard(r io.Reader, size uint32, prefix []byte) (bool, err
 	if size == 0 {
 		return false, nil
 	}
+
 	n := int(size)
 	if n < len(prefix) {
 		if err := discardN(r, int64(size)); err != nil {
@@ -381,6 +424,7 @@ func readTagPrefixAndDiscard(r io.Reader, size uint32, prefix []byte) (bool, err
 	if _, err := io.ReadFull(r, prefix); err != nil {
 		return false, err
 	}
+
 	if remain := int64(size) - int64(len(prefix)); remain > 0 {
 		if err := discardN(r, remain); err != nil {
 			return false, err
@@ -397,6 +441,7 @@ func discardN(r io.Reader, n int64) error {
 	}
 
 	_, err := io.CopyN(io.Discard, r, n)
+
 	return err
 }
 
@@ -405,6 +450,7 @@ func isDXTPaxType(t PaxType) bool {
 	switch t {
 	case PaxDXT1, PaxDXT2, PaxDXT3, PaxDXT4, PaxDXT5:
 		return true
+
 	default:
 		return false
 	}

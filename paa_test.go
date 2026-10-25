@@ -23,18 +23,23 @@ import (
 func parseTagg(data []byte) map[string][]byte {
 	taggs := make(map[string][]byte)
 	i := 2 // skip PaxType
+
 	for i+8 <= len(data) {
 		if string(data[i:i+4]) != "GGAT" {
 			break
 		}
+
 		name := string(data[i+4 : i+8])
 		size := int(uint32(data[i+8]) | uint32(data[i+9])<<8 | uint32(data[i+10])<<16 | uint32(data[i+11])<<24)
+
 		if i+12+size > len(data) {
 			break
 		}
+
 		taggs[name] = data[i+12 : i+12+size]
 		i += 12 + size
 	}
+
 	return taggs
 }
 
@@ -43,6 +48,7 @@ func firstMipOffset(taggs map[string][]byte) int {
 	if !ok || len(sffo) < 4 {
 		return 0
 	}
+
 	return int(uint32(sffo[0]) | uint32(sffo[1])<<8 | uint32(sffo[2])<<16 | uint32(sffo[3])<<24)
 }
 
@@ -51,26 +57,36 @@ func countNonZeroOffsets(taggs map[string][]byte) int {
 	if !ok {
 		return 0
 	}
+
 	count := 0
+
 	for i := 0; i+4 <= len(sffo); i += 4 {
 		v := uint32(sffo[i]) | uint32(sffo[i+1])<<8 | uint32(sffo[i+2])<<16 | uint32(sffo[i+3])<<24
 		if v != 0 {
 			count++
 		}
 	}
+
 	return count
 }
 
 func TestRoundTrip(t *testing.T) {
 	// Create a small RGBA image (8x8), encode to PAA, decode back, check dimensions.
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
-	for y := 0; y < 8; y++ {
-		for x := 0; x < 8; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 32), G: uint8(y * 32), B: 128, A: 255})
+
+	for y := range 8 {
+		for x := range 8 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x * 32),
+				G: uint8(y * 32),
+				B: 128,
+				A: 255,
+			})
 		}
 	}
 
 	var buf bytes.Buffer
+
 	if err := Encode(&buf, img); err != nil {
 		t.Fatalf("Encode: %v", err)
 	}
@@ -92,6 +108,7 @@ func TestDecodeConfig(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
+
 	if err := Encode(&buf, img); err != nil {
 		t.Fatalf("Encode: %v", err)
 	}
@@ -100,6 +117,7 @@ func TestDecodeConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodeConfig: %v", err)
 	}
+
 	if cfg.Width != 4 || cfg.Height != 4 {
 		t.Errorf("DecodeConfig = %dx%d, want 4x4", cfg.Width, cfg.Height)
 	}
@@ -107,19 +125,27 @@ func TestDecodeConfig(t *testing.T) {
 
 func TestDecodeAndConfigUseFirstMipOnly(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 64, 64))
-	for y := 0; y < 64; y++ {
-		for x := 0; x < 64; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x), G: uint8(y), B: 128, A: 255})
+
+	for y := range 64 {
+		for x := range 64 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x),
+				G: uint8(y),
+				B: 128,
+				A: 255,
+			})
 		}
 	}
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, nil); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
 
 	data := buf.Bytes()
 	taggs := parseTagg(data)
+
 	if got := countNonZeroOffsets(taggs); got < 2 {
 		t.Fatalf("expected mip chain with at least 2 levels, got %d", got)
 	}
@@ -131,6 +157,7 @@ func TestDecodeAndConfigUseFirstMipOnly(t *testing.T) {
 
 	size := int(data[off+4]) | int(data[off+5])<<8 | int(data[off+6])<<16
 	end := off + 7 + size
+
 	if end > len(data) {
 		t.Fatalf("first mip exceeds file bounds")
 	}
@@ -141,6 +168,7 @@ func TestDecodeAndConfigUseFirstMipOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Decode(truncated): %v", err)
 	}
+
 	if decoded.Bounds().Dx() != 64 || decoded.Bounds().Dy() != 64 {
 		t.Fatalf("decoded size = %dx%d, want 64x64", decoded.Bounds().Dx(), decoded.Bounds().Dy())
 	}
@@ -149,6 +177,7 @@ func TestDecodeAndConfigUseFirstMipOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodeConfig(truncated): %v", err)
 	}
+
 	if cfg.Width != 64 || cfg.Height != 64 {
 		t.Fatalf("config size = %dx%d, want 64x64", cfg.Width, cfg.Height)
 	}
@@ -156,13 +185,20 @@ func TestDecodeAndConfigUseFirstMipOnly(t *testing.T) {
 
 func TestToDDSPreservesMipmaps(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 8), G: uint8(y * 8), B: 128, A: uint8((x + y) & 0xFF)})
+
+	for y := range 32 {
+		for x := range 32 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x * 8),
+				G: uint8(y * 8),
+				B: 128,
+				A: uint8((x + y) & 0xFF),
+			})
 		}
 	}
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, &EncodeOptions{Type: PaxDXT5}); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
@@ -180,9 +216,11 @@ func TestToDDSPreservesMipmaps(t *testing.T) {
 	if dds.Format != bcn.FormatDXT5 {
 		t.Fatalf("DDS format = %v, want %v", dds.Format, bcn.FormatDXT5)
 	}
+
 	if len(dds.Faces) != 1 {
 		t.Fatalf("DDS faces = %d, want 1", len(dds.Faces))
 	}
+
 	if len(dds.Faces[0].Mipmaps) != len(p.MipMaps) {
 		t.Fatalf("DDS mipmaps = %d, want %d", len(dds.Faces[0].Mipmaps), len(p.MipMaps))
 	}
@@ -196,13 +234,20 @@ func TestToDDSPreservesMipmaps(t *testing.T) {
 
 func TestToKTXPreservesMipmaps(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 8), G: uint8(y * 8), B: 128, A: uint8((x + y) & 0xFF)})
+
+	for y := range 32 {
+		for x := range 32 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x * 8),
+				G: uint8(y * 8),
+				B: 128,
+				A: uint8((x + y) & 0xFF),
+			})
 		}
 	}
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, &EncodeOptions{Type: PaxDXT5}); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
@@ -220,9 +265,11 @@ func TestToKTXPreservesMipmaps(t *testing.T) {
 	if ktx.Format != bcn.FormatDXT5 {
 		t.Fatalf("KTX format = %v, want %v", ktx.Format, bcn.FormatDXT5)
 	}
+
 	if len(ktx.Faces) != 1 {
 		t.Fatalf("KTX faces = %d, want 1", len(ktx.Faces))
 	}
+
 	if len(ktx.Faces[0].Mipmaps) != len(p.MipMaps) {
 		t.Fatalf("KTX mipmaps = %d, want %d", len(ktx.Faces[0].Mipmaps), len(p.MipMaps))
 	}
@@ -234,6 +281,7 @@ func TestToKTXPreservesMipmaps(t *testing.T) {
 	}
 
 	var out bytes.Buffer
+
 	if err := ktx.Write(&out); err != nil {
 		t.Fatalf("KTX Write: %v", err)
 	}
@@ -242,6 +290,7 @@ func TestToKTXPreservesMipmaps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadKTX: %v", err)
 	}
+
 	if len(readKTX.Faces) != 1 || len(readKTX.Faces[0].Mipmaps) != len(p.MipMaps) {
 		t.Fatalf("read KTX shape mismatch")
 	}
@@ -261,10 +310,12 @@ func TestToDDSAndKTXSharePayloads(t *testing.T) {
 		for i := range data {
 			data[i] = byte(i*17 + size)
 		}
+
 		p.MipMaps = append(p.MipMaps, &MipMap{
 			Type: PaxDXT5, Width: uint16(size), Height: uint16(size), Data: data,
 		})
 	}
+
 	original := make([][]byte, len(p.MipMaps))
 	for i, mip := range p.MipMaps {
 		original[i] = append([]byte(nil), mip.Data...)
@@ -274,14 +325,17 @@ func TestToDDSAndKTXSharePayloads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ToDDS: %v", err)
 	}
+
 	ktx, err := p.ToKTX()
 	if err != nil {
 		t.Fatalf("ToKTX: %v", err)
 	}
+
 	for i, mip := range p.MipMaps {
 		if &dds.Faces[0].Mipmaps[i][0] != &mip.Data[0] {
 			t.Errorf("DDS mip %d does not share source payload", i)
 		}
+
 		if &ktx.Faces[0].Mipmaps[i][0] != &mip.Data[0] {
 			t.Errorf("KTX mip %d does not share source payload", i)
 		}
@@ -291,15 +345,19 @@ func TestToDDSAndKTXSharePayloads(t *testing.T) {
 	if p.MipMaps[0].Data[0] != dds.Faces[0].Mipmaps[0][0] {
 		t.Fatal("mutating exported DDS payload did not update source PAA payload")
 	}
+
 	dds.Faces[0].Mipmaps[0][0] = original[0][0]
 
 	var ddsBytes, ktxBytes bytes.Buffer
+
 	if err := dds.Write(&ddsBytes); err != nil {
 		t.Fatalf("DDS Write: %v", err)
 	}
+
 	if err := ktx.Write(&ktxBytes); err != nil {
 		t.Fatalf("KTX Write: %v", err)
 	}
+
 	for i, mip := range p.MipMaps {
 		if !bytes.Equal(mip.Data, original[i]) {
 			t.Errorf("container Write modified source mip %d", i)
@@ -322,6 +380,7 @@ func TestToDDSAndKTXRejectNilMipmaps(t *testing.T) {
 			if _, err := tt.p.ToDDS(); !errors.Is(err, ErrNilMipMap) {
 				t.Fatalf("ToDDS error = %v, want ErrNilMipMap", err)
 			}
+
 			if _, err := tt.p.ToKTX(); !errors.Is(err, ErrNilMipMap) {
 				t.Fatalf("ToKTX error = %v, want ErrNilMipMap", err)
 			}
@@ -331,9 +390,15 @@ func TestToDDSAndKTXRejectNilMipmaps(t *testing.T) {
 
 func TestToDDSAndKTXPreserveUncompressedMipmaps(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 8), G: uint8(y * 8), B: uint8((x + y) * 4), A: uint8((x + y) & 0xFF)})
+
+	for y := range 32 {
+		for x := range 32 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x * 8),
+				G: uint8(y * 8),
+				B: uint8((x + y) * 4),
+				A: uint8((x + y) & 0xFF),
+			})
 		}
 	}
 
@@ -349,6 +414,7 @@ func TestToDDSAndKTXPreserveUncompressedMipmaps(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var encoded bytes.Buffer
+
 			if err := EncodeWithOptions(&encoded, img, &EncodeOptions{Type: tt.pax}); err != nil {
 				t.Fatalf("EncodeWithOptions: %v", err)
 			}
@@ -362,46 +428,62 @@ func TestToDDSAndKTXPreserveUncompressedMipmaps(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ToDDS: %v", err)
 			}
+
 			assertExportedMipmaps(t, dds.Format, dds.Faces, tt.format, p.MipMaps)
 
 			var ddsData bytes.Buffer
+
 			if err := dds.Write(&ddsData); err != nil {
 				t.Fatalf("DDS Write: %v", err)
 			}
+
 			readDDS, err := bcn.ReadDDS(bytes.NewReader(ddsData.Bytes()))
 			if err != nil {
 				t.Fatalf("ReadDDS: %v", err)
 			}
+
 			assertExportedMipmaps(t, readDDS.Format, readDDS.Faces, tt.format, p.MipMaps)
 
 			ktx, err := p.ToKTX()
 			if err != nil {
 				t.Fatalf("ToKTX: %v", err)
 			}
+
 			assertExportedMipmaps(t, ktx.Format, ktx.Faces, tt.format, p.MipMaps)
 
 			var ktxData bytes.Buffer
+
 			if err := ktx.Write(&ktxData); err != nil {
 				t.Fatalf("KTX Write: %v", err)
 			}
+
 			readKTX, err := bcn.ReadKTX(bytes.NewReader(ktxData.Bytes()))
 			if err != nil {
 				t.Fatalf("ReadKTX: %v", err)
 			}
+
 			assertExportedMipmaps(t, readKTX.Format, readKTX.Faces, tt.format, p.MipMaps)
 		})
 	}
 }
 
-func assertExportedMipmaps(t *testing.T, gotFormat bcn.Format, faces []bcn.Face, wantFormat bcn.Format, wantMips []*MipMap) {
+func assertExportedMipmaps(
+	t *testing.T,
+	gotFormat bcn.Format,
+	faces []bcn.Face,
+	wantFormat bcn.Format,
+	wantMips []*MipMap,
+) {
 	t.Helper()
 
 	if gotFormat != wantFormat {
 		t.Fatalf("format = %v, want %v", gotFormat, wantFormat)
 	}
+
 	if len(faces) != 1 {
 		t.Fatalf("faces = %d, want 1", len(faces))
 	}
+
 	if len(faces[0].Mipmaps) != len(wantMips) {
 		t.Fatalf("mipmaps = %d, want %d", len(faces[0].Mipmaps), len(wantMips))
 	}
@@ -418,6 +500,7 @@ func TestDecodePAA_InvalidMagic(t *testing.T) {
 	if err == nil {
 		t.Fatal("DecodePAA with invalid magic should error")
 	}
+
 	if !errors.Is(err, ErrInvalidMagic) {
 		t.Errorf("err = %v, want ErrInvalidMagic", err)
 	}
@@ -426,19 +509,24 @@ func TestDecodePAA_InvalidMagic(t *testing.T) {
 func TestDecodePAA_NoSeeker(t *testing.T) {
 	// Reader that doesn't implement Seeker: DecodePAA should ReadAll and use bytes.Reader.
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+
 	var buf bytes.Buffer
+
 	if err := Encode(&buf, img); err != nil {
 		t.Fatalf("Encode: %v", err)
 	}
+
 	data := buf.Bytes()
 
 	type onlyReader struct{ io.Reader }
+
 	r := onlyReader{Reader: bytes.NewReader(data)}
 
 	decoded, err := Decode(r)
 	if err != nil {
 		t.Fatalf("Decode(non-Seeker): %v", err)
 	}
+
 	if decoded.Bounds().Dx() != 4 || decoded.Bounds().Dy() != 4 {
 		t.Errorf("decoded size = %dx%d, want 4x4", decoded.Bounds().Dx(), decoded.Bounds().Dy())
 	}
@@ -447,9 +535,15 @@ func TestDecodePAA_NoSeeker(t *testing.T) {
 func TestNohqTagsBGRAAndCXAM(t *testing.T) {
 	// Build a deterministic normal-like image.
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
-	for y := 0; y < 8; y++ {
-		for x := 0; x < 8; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{R: uint8(10 + x), G: uint8(20 + y), B: 200, A: 255})
+
+	for y := range 8 {
+		for x := range 8 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(10 + x),
+				G: uint8(20 + y),
+				B: 200,
+				A: 255,
+			})
 		}
 	}
 
@@ -464,15 +558,18 @@ func TestNohqTagsBGRAAndCXAM(t *testing.T) {
 	opts.UseLZO = false
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
+
 	data := buf.Bytes()
 	taggs := parseTagg(data)
 
 	cgva := taggs["CGVA"]
 	cxam := taggs["CXAM"]
 	ziws := taggs["ZIWS"]
+
 	if len(cgva) != 4 || len(cxam) != 4 || len(ziws) != 4 {
 		t.Fatalf("missing tags: CGVA=%d CXAM=%d ZIWS=%d", len(cgva), len(cxam), len(ziws))
 	}
@@ -481,9 +578,11 @@ func TestNohqTagsBGRAAndCXAM(t *testing.T) {
 	if cgva[0] != 200 || cgva[1] != 23 || cgva[2] != 13 || cgva[3] != 255 {
 		t.Fatalf("CGVA (BGRA) = %v, want [200 23 13 255]", cgva)
 	}
+
 	if cxam[0] != 0xFF || cxam[1] != 0xFF || cxam[2] != 0xFF || cxam[3] != 0xFF {
 		t.Fatalf("CXAM = %v, want all 0xFF for _nohq", cxam)
 	}
+
 	if ziws[0] != 0x05 || ziws[1] != 0x04 || ziws[2] != 0x02 || ziws[3] != 0x03 {
 		t.Fatalf("ZIWS = %v, want 05 04 02 03", ziws)
 	}
@@ -496,6 +595,7 @@ func TestMipChainDefaults(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, nil); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
@@ -504,6 +604,7 @@ func TestMipChainDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodePAA: %v", err)
 	}
+
 	// 64,32,16,8,4 => 5 mips
 	if len(p.MipMaps) != 5 {
 		t.Fatalf("mip count=%d, want 5", len(p.MipMaps))
@@ -517,8 +618,9 @@ func TestMipChainDefaults(t *testing.T) {
 
 func TestEncodeWithOptionsAndMetadataHeadersParity(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
+
+	for y := range 32 {
+		for x := range 32 {
 			img.SetNRGBA(x, y, color.NRGBA{
 				R: uint8(x * 7),
 				G: uint8(y * 9),
@@ -535,6 +637,7 @@ func TestEncodeWithOptionsAndMetadataHeadersParity(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
+
 	metaFromEncode, err := EncodeWithOptionsAndMetadataHeaders(&buf, img, opts)
 	if err != nil {
 		t.Fatalf("EncodeWithOptionsAndMetadataHeaders: %v", err)
@@ -546,23 +649,49 @@ func TestEncodeWithOptionsAndMetadataHeadersParity(t *testing.T) {
 	}
 
 	if metaFromEncode.Type != metaFromDecode.Type {
-		t.Fatalf("type mismatch: encode=%d decode=%d", metaFromEncode.Type, metaFromDecode.Type)
+		t.Fatalf(
+			"type mismatch: encode=%d decode=%d",
+			metaFromEncode.Type, metaFromDecode.Type,
+		)
 	}
-	if metaFromEncode.HasAverageColor != metaFromDecode.HasAverageColor || metaFromEncode.AverageColor != metaFromDecode.AverageColor {
-		t.Fatalf("CGVA mismatch: encode=%v decode=%v", metaFromEncode.AverageColor, metaFromDecode.AverageColor)
+
+	if metaFromEncode.HasAverageColor != metaFromDecode.HasAverageColor ||
+		metaFromEncode.AverageColor != metaFromDecode.AverageColor {
+		t.Fatalf(
+			"CGVA mismatch: encode=%v decode=%v",
+			metaFromEncode.AverageColor, metaFromDecode.AverageColor,
+		)
 	}
-	if metaFromEncode.HasMaxColor != metaFromDecode.HasMaxColor || metaFromEncode.MaxColor != metaFromDecode.MaxColor {
-		t.Fatalf("CXAM mismatch: encode=%v decode=%v", metaFromEncode.MaxColor, metaFromDecode.MaxColor)
+
+	if metaFromEncode.HasMaxColor != metaFromDecode.HasMaxColor ||
+		metaFromEncode.MaxColor != metaFromDecode.MaxColor {
+		t.Fatalf(
+			"CXAM mismatch: encode=%v decode=%v",
+			metaFromEncode.MaxColor, metaFromDecode.MaxColor,
+		)
 	}
-	if metaFromEncode.HasGALF != metaFromDecode.HasGALF || metaFromEncode.GALF != metaFromDecode.GALF {
-		t.Fatalf("GALF mismatch: encode=(%v,%d) decode=(%v,%d)", metaFromEncode.HasGALF, metaFromEncode.GALF, metaFromDecode.HasGALF, metaFromDecode.GALF)
+
+	if metaFromEncode.HasGALF != metaFromDecode.HasGALF ||
+		metaFromEncode.GALF != metaFromDecode.GALF {
+		t.Fatalf(
+			"GALF mismatch: encode=(%v,%d) decode=(%v,%d)",
+			metaFromEncode.HasGALF, metaFromEncode.GALF, metaFromDecode.HasGALF, metaFromDecode.GALF,
+		)
 	}
+
 	if len(metaFromEncode.MipHeaders) != len(metaFromDecode.MipHeaders) {
-		t.Fatalf("mipmap count mismatch: encode=%d decode=%d", len(metaFromEncode.MipHeaders), len(metaFromDecode.MipHeaders))
+		t.Fatalf(
+			"mipmap count mismatch: encode=%d decode=%d",
+			len(metaFromEncode.MipHeaders), len(metaFromDecode.MipHeaders),
+		)
 	}
+
 	for i := range metaFromEncode.MipHeaders {
 		if metaFromEncode.MipHeaders[i] != metaFromDecode.MipHeaders[i] {
-			t.Fatalf("mipmap[%d] mismatch: encode=%+v decode=%+v", i, metaFromEncode.MipHeaders[i], metaFromDecode.MipHeaders[i])
+			t.Fatalf(
+				"mipmap[%d] mismatch: encode=%+v decode=%+v",
+				i, metaFromEncode.MipHeaders[i], metaFromDecode.MipHeaders[i],
+			)
 		}
 	}
 }
@@ -574,16 +703,21 @@ func TestPerMipLZOFlag(t *testing.T) {
 	}
 
 	opts := &EncodeOptions{UseLZO: true}
+
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
+
 	data := buf.Bytes()
 	taggs := parseTagg(data)
 	off := firstMipOffset(taggs)
+
 	if off == 0 || off+4 >= len(data) {
 		t.Fatalf("invalid SFFO offset")
 	}
+
 	rawW := uint16(data[off]) | uint16(data[off+1])<<8
 	if (rawW & 0x8000) == 0 {
 		t.Fatalf("expected LZO flag on first mip width, got %04x", rawW)
@@ -595,8 +729,11 @@ func TestDecodeMasksLZOWidthBit(t *testing.T) {
 	for i := range img.Pix {
 		img.Pix[i] = 255
 	}
+
 	opts := &EncodeOptions{UseLZO: true, GenerateMipmaps: ptrBool(false)}
+
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
@@ -604,6 +741,7 @@ func TestDecodeMasksLZOWidthBit(t *testing.T) {
 	taggs := parseTagg(buf.Bytes())
 	off := firstMipOffset(taggs)
 	rawW := uint16(buf.Bytes()[off]) | uint16(buf.Bytes()[off+1])<<8
+
 	if (rawW & 0x8000) == 0 {
 		t.Fatalf("expected LZO flag on width, got %04x", rawW)
 	}
@@ -612,9 +750,11 @@ func TestDecodeMasksLZOWidthBit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodePAA: %v", err)
 	}
+
 	if len(p.MipMaps) != 1 {
 		t.Fatalf("mip count=%d, want 1", len(p.MipMaps))
 	}
+
 	if p.MipMaps[0].Width != 16 || p.MipMaps[0].Height != 16 {
 		t.Fatalf("decoded size=%dx%d, want 16x16", p.MipMaps[0].Width, p.MipMaps[0].Height)
 	}
@@ -631,15 +771,18 @@ func TestRoundTripHeadersFromPAAFiles(t *testing.T) {
 	}
 
 	var files []string
+
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
+
 		name := e.Name()
 		if strings.HasPrefix(name, "test_") && strings.HasSuffix(name, ".paa") {
 			files = append(files, filepath.Join("testdata", name))
 		}
 	}
+
 	if len(files) == 0 {
 		t.Fatalf("no testdata/test_*.paa files found")
 	}
@@ -648,16 +791,17 @@ func TestRoundTripHeadersFromPAAFiles(t *testing.T) {
 	if cfgErr != nil {
 		t.Fatalf("default texconfig: %v", cfgErr)
 	}
+
 	q := bcn.QualityLevelFast
 	override := &EncodeOptions{BCn: &bcn.EncodeOptions{QualityLevel: q}}
 
 	for _, path := range files {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			f, err := os.Open(path)
 			if err != nil {
 				t.Fatalf("open: %v", err)
 			}
+
 			defer func() { _ = f.Close() }()
 
 			img, err := Decode(f)
@@ -669,19 +813,24 @@ func TestRoundTripHeadersFromPAAFiles(t *testing.T) {
 			if _, ok := texconfig.Resolve(name, cfg); !ok {
 				t.Skipf("no texconfig hint for %s (not in base config)", name)
 			}
+
 			var buf bytes.Buffer
+
 			if err := EncodeWithTexConfigOptions(&buf, img, name, cfg, override); err != nil {
 				t.Fatalf("encode: %v", err)
 			}
 
 			data := buf.Bytes()
 			taggs := parseTagg(data)
+
 			if len(taggs["CGVA"]) != 4 || len(taggs["CXAM"]) != 4 {
 				t.Fatalf("missing CGVA/CXAM")
 			}
+
 			if len(taggs["SFFO"]) < 4 {
 				t.Fatalf("missing SFFO")
 			}
+
 			assertSFFOOffsets(t, data, taggs)
 		})
 	}
@@ -697,7 +846,9 @@ func TestLZSSChecksumSigned(t *testing.T) {
 		Type:            PaxARGBA5,
 		GenerateMipmaps: ptrBool(false),
 	}
+
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		t.Fatalf("encode: %v", err)
 	}
@@ -706,19 +857,24 @@ func TestLZSSChecksumSigned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("firstMipPayload: %v", err)
 	}
+
 	if len(payload) < 4 {
 		t.Fatalf("payload too short")
 	}
+
 	stored := binary.LittleEndian.Uint32(payload[len(payload)-4:])
 
 	raw, err := encodePixelFormatInto(nil, PaxARGBA5, img)
 	if err != nil {
 		t.Fatalf("encodePixelFormatInto: %v", err)
 	}
+
 	var sum int32
+
 	for _, b := range raw {
 		sum += int32(int8(b))
 	}
+
 	if stored != uint32(sum) {
 		t.Fatalf("LZSS checksum mismatch: got=%08x want=%08x", stored, uint32(sum))
 	}
@@ -726,15 +882,24 @@ func TestLZSSChecksumSigned(t *testing.T) {
 
 func TestSFFOOffsetsMonotonic(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
-	for y := 0; y < 32; y++ {
-		for x := 0; x < 32; x++ {
-			img.SetNRGBA(x, y, color.NRGBA{R: uint8(x), G: uint8(y), B: 128, A: 255})
+
+	for y := range 32 {
+		for x := range 32 {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x),
+				G: uint8(y),
+				B: 128,
+				A: 255,
+			})
 		}
 	}
+
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, nil); err != nil {
 		t.Fatalf("encode: %v", err)
 	}
+
 	taggs := parseTagg(buf.Bytes())
 	assertSFFOOffsets(t, buf.Bytes(), taggs)
 }
@@ -744,15 +909,20 @@ func TestNonDXTMipChain(t *testing.T) {
 	for i := range img.Pix {
 		img.Pix[i] = 200
 	}
+
 	opts := &EncodeOptions{Type: PaxARGB4}
+
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		t.Fatalf("encode: %v", err)
 	}
+
 	p, err := DecodePAA(bytes.NewReader(buf.Bytes()))
 	if err != nil {
 		t.Fatalf("DecodePAA: %v", err)
 	}
+
 	if len(p.MipMaps) != 4 { // 8,4,2,1
 		t.Fatalf("mip count=%d, want 4", len(p.MipMaps))
 	}
@@ -760,22 +930,28 @@ func TestNonDXTMipChain(t *testing.T) {
 
 func assertSFFOOffsets(t *testing.T, data []byte, taggs map[string][]byte) {
 	t.Helper()
+
 	sffo := taggs["SFFO"]
 	if len(sffo) < 4 {
 		t.Fatalf("missing SFFO")
 	}
+
 	last := uint32(0)
+
 	for i := 0; i+4 <= len(sffo); i += 4 {
 		v := binary.LittleEndian.Uint32(sffo[i : i+4])
 		if v == 0 {
 			continue
 		}
+
 		if v <= last {
 			t.Fatalf("SFFO offsets not increasing: %d then %d", last, v)
 		}
+
 		if int(v) >= len(data) {
 			t.Fatalf("SFFO offset out of bounds: %d >= %d", v, len(data))
 		}
+
 		last = v
 	}
 }
@@ -783,18 +959,22 @@ func assertSFFOOffsets(t *testing.T, data []byte, taggs map[string][]byte) {
 func firstMipPayload(data []byte) (payload []byte, w, h int, lzo bool, err error) {
 	taggs := parseTagg(data)
 	off := firstMipOffset(taggs)
+
 	if off == 0 || off+7 > len(data) {
 		return nil, 0, 0, false, ErrInsufficientData
 	}
+
 	rawW := binary.LittleEndian.Uint16(data[off : off+2])
 	rawH := binary.LittleEndian.Uint16(data[off+2 : off+4])
 	lzo = (rawW & 0x8000) != 0
 	w = int(rawW & 0x7FFF)
 	h = int(rawH)
 	size := int(data[off+4]) | int(data[off+5])<<8 | int(data[off+6])<<16
+
 	if off+7+size > len(data) {
 		return nil, 0, 0, false, ErrInsufficientData
 	}
+
 	return data[off+7 : off+7+size], w, h, lzo, nil
 }
 

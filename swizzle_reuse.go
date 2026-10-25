@@ -14,6 +14,7 @@ import (
 func copyNRGBAInto(dst, src *image.NRGBA) *image.NRGBA {
 	bounds := src.Bounds()
 	dst = reuseNRGBA(dst, bounds.Dx(), bounds.Dy())
+
 	for y := 0; y < bounds.Dy(); y++ {
 		srcRow := y * src.Stride
 		dstRow := y * dst.Stride
@@ -43,6 +44,7 @@ func applyEncodeSwizzleExpr(expr texconfig.SwizzleExpr, fallback texconfig.Swizz
 	if !expr.Valid {
 		return encodeSwizzleChannel(fallback, r, g, b, a)
 	}
+
 	if expr.IsConst {
 		return expr.ConstValue
 	}
@@ -60,12 +62,16 @@ func encodeSwizzleChannel(source texconfig.SwizzleSource, r, g, b, a byte) byte 
 	switch source {
 	case texconfig.SwizzleA:
 		return a
+
 	case texconfig.SwizzleR:
 		return r
+
 	case texconfig.SwizzleG:
 		return g
+
 	case texconfig.SwizzleB:
 		return b
+
 	default:
 		return 0
 	}

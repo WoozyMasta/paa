@@ -27,6 +27,7 @@ func TestSwizzleNormalMapPreservesStraightAlpha(t *testing.T) {
 	if pixel := got.NRGBAAt(0, 0); pixel != want {
 		t.Fatalf("swizzled pixel = %#v, want %#v", pixel, want)
 	}
+
 	if pixel := color.NRGBAModel.Convert(got.At(0, 0)).(color.NRGBA); pixel != want {
 		t.Fatalf("converted pixel = %#v, want %#v", pixel, want)
 	}
@@ -34,8 +35,9 @@ func TestSwizzleNormalMapPreservesStraightAlpha(t *testing.T) {
 
 func TestNormalMapEncodeDecodeQuality(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 8, 8))
-	for y := 0; y < 8; y++ {
-		for x := 0; x < 8; x++ {
+
+	for y := range 8 {
+		for x := range 8 {
 			src.SetNRGBA(x, y, color.NRGBA{R: 128, G: 128, B: 255, A: 255})
 		}
 	}
@@ -49,6 +51,7 @@ func TestNormalMapEncodeDecodeQuality(t *testing.T) {
 	}
 
 	var encoded bytes.Buffer
+
 	if err := EncodeWithOptions(&encoded, src, opts); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
@@ -57,6 +60,7 @@ func TestNormalMapEncodeDecodeQuality(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Decode: %v", err)
 	}
+
 	if got := imagePSNR(src, decoded); got < minPSNR {
 		t.Fatalf("normal-map round-trip PSNR = %.2f dB, want >= %.2f dB", got, minPSNR)
 	}
@@ -68,6 +72,7 @@ func TestApplySwizzlePayloadDistinguishesConstantSelectors(t *testing.T) {
 
 	got := applySwizzlePayload(src, [4]byte{0x09, 0x08, 0x09, 0x08})
 	want := color.NRGBA{R: 255, G: 0, B: 255, A: 0}
+
 	if pixel := got.NRGBAAt(0, 0); pixel != want {
 		t.Fatalf("swizzled pixel = %#v, want %#v", pixel, want)
 	}
@@ -79,6 +84,7 @@ func TestApplyADSHQSwizzleReconstructsChannels(t *testing.T) {
 
 	got := applyADSHQSwizzle(src)
 	want := color.NRGBA{R: 0, G: 30, B: 70, A: 255}
+
 	if pixel := got.NRGBAAt(0, 0); pixel != want {
 		t.Fatalf("ADSHQ pixel = %#v, want %#v", pixel, want)
 	}
@@ -93,6 +99,7 @@ func TestApplySwizzlePayloadSupportsInPlacePermutation(t *testing.T) {
 	if got != src {
 		t.Fatal("swizzle allocated instead of transforming the NRGBA image in place")
 	}
+
 	if pixel := got.NRGBAAt(0, 0); pixel != (color.NRGBA{R: 20, G: 30, B: 40, A: 10}) {
 		t.Fatalf("swizzled pixel = %#v, want %#v", pixel, color.NRGBA{R: 20, G: 30, B: 40, A: 10})
 	}
@@ -103,6 +110,7 @@ func TestApplyChannelSwizzleInPlaceMatchesPublicHelper(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 2, 1))
 	src.SetNRGBA(0, 0, color.NRGBA{R: 10, G: 20, B: 30, A: 40})
 	src.SetNRGBA(1, 0, color.NRGBA{R: 50, G: 60, B: 70, A: 80})
+
 	swz := texconfig.ChannelSwizzle{
 		R: mustTestSwizzleExpr(t, "1-A"), G: mustTestSwizzleExpr(t, "R"),
 		B: mustTestSwizzleExpr(t, "G"), A: mustTestSwizzleExpr(t, "1"),
@@ -110,6 +118,7 @@ func TestApplyChannelSwizzleInPlaceMatchesPublicHelper(t *testing.T) {
 	want := texconfig.ApplyChannelSwizzle(src, swz)
 
 	applyChannelSwizzleInPlace(src, swz)
+
 	if !bytes.Equal(src.Pix, want.Pix) {
 		t.Fatalf("in-place pixels = %v, want %v", src.Pix, want.Pix)
 	}
@@ -151,19 +160,24 @@ func TestSwizzleReuseAcrossModes(t *testing.T) {
 		},
 	}
 	noMips := false
+
 	for i := range cases {
 		cases[i].opts.GenerateMipmaps = &noMips
 	}
 
 	enc := NewEncoder()
 	dec := NewDecoder()
+
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			src := encoderTestImage(tc.size, tc.size, true)
+
 			var got bytes.Buffer
+
 			if err := enc.EncodeWithOptions(&got, src, tc.opts); err != nil {
 				t.Fatalf("reused encode: %v", err)
 			}
+
 			want := encodePAA(t, src, tc.opts)
 			if !bytes.Equal(got.Bytes(), want) {
 				t.Fatal("reused encoder output differs from package-level encoding")
@@ -173,10 +187,12 @@ func TestSwizzleReuseAcrossModes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("reused decode: %v", err)
 			}
+
 			wantImg, err := Decode(bytes.NewReader(got.Bytes()))
 			if err != nil {
 				t.Fatalf("package decode: %v", err)
 			}
+
 			if !bytes.Equal(gotImg.(*image.NRGBA).Pix, wantImg.(*image.NRGBA).Pix) {
 				t.Fatal("reused decoder output differs from package-level decoding")
 			}
@@ -187,6 +203,7 @@ func TestSwizzleReuseAcrossModes(t *testing.T) {
 // mustTestSwizzleExpr parses a test channel expression or fails the test.
 func mustTestSwizzleExpr(t *testing.T, value string) texconfig.SwizzleExpr {
 	t.Helper()
+
 	expr, err := texconfig.ParseSwizzleExpr(value)
 	if err != nil {
 		t.Fatalf("parse swizzle expression %q: %v", value, err)
@@ -207,17 +224,20 @@ func TestDecodeADSHQFixtureReconstructsOpaqueImage(t *testing.T) {
 	}
 
 	var distinctChannels bool
+
 	for y := decoded.Bounds().Min.Y; y < decoded.Bounds().Max.Y; y++ {
 		for x := decoded.Bounds().Min.X; x < decoded.Bounds().Max.X; x++ {
 			pixel := color.NRGBAModel.Convert(decoded.At(x, y)).(color.NRGBA)
 			if pixel.A != 255 || pixel.R != 0 {
 				t.Fatalf("decoded ADSHQ pixel at (%d,%d) = %#v, want R=0 and A=255", x, y, pixel)
 			}
+
 			if pixel.G != pixel.B {
 				distinctChannels = true
 			}
 		}
 	}
+
 	if !distinctChannels {
 		t.Fatal("decoded ADSHQ fixture has no distinct G/B channel samples")
 	}

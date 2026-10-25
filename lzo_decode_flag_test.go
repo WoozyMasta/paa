@@ -17,6 +17,7 @@ func dxtMipFixture(width, height uint16, payload []byte) []byte {
 	data := make([]byte, 7+len(payload))
 	binary.LittleEndian.PutUint16(data[0:2], width)
 	binary.LittleEndian.PutUint16(data[2:4], height)
+
 	data[4] = byte(len(payload))
 	data[5] = byte(len(payload) >> 8)
 	data[6] = byte(len(payload) >> 16)
@@ -29,6 +30,7 @@ func compressMipFixture(t *testing.T, raw []byte) []byte {
 	t.Helper()
 
 	dst := make([]byte, lzo.MaxCompressedSize(len(raw)))
+
 	compressed, err := lzo.CompressInto(raw, dst, nil)
 	if err != nil {
 		t.Fatalf("lzo.CompressInto() error = %v", err)
@@ -40,10 +42,15 @@ func compressMipFixture(t *testing.T, raw []byte) []byte {
 func TestDXTLZOFlagOverridesStoredSize(t *testing.T) {
 	fixture := dxtMipFixture(0x8004, 4, []byte("not-lzo!"))
 
-	if _, err := readMipMapWithLimit(bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes); !errors.Is(err, ErrLZODecompress) {
+	if _, err := readMipMapWithLimit(
+		bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes,
+	); !errors.Is(err, ErrLZODecompress) {
 		t.Fatalf("readMipMapWithLimit() error = %v, want ErrLZODecompress", err)
 	}
-	if _, _, err := NewDecoder().readMipImage(bytes.NewReader(fixture), PaxDXT1, nil); !errors.Is(err, ErrLZODecompress) {
+
+	if _, _, err := NewDecoder().readMipImage(
+		bytes.NewReader(fixture), PaxDXT1, nil,
+	); !errors.Is(err, ErrLZODecompress) {
 		t.Fatalf("Decoder.readMipImage() error = %v, want ErrLZODecompress", err)
 	}
 }
@@ -52,10 +59,15 @@ func TestDXTLZORequiresExactDecodedLength(t *testing.T) {
 	payload := compressMipFixture(t, []byte{1, 2, 3, 4})
 	fixture := dxtMipFixture(0x8004, 4, payload)
 
-	if _, err := readMipMapWithLimit(bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes); !errors.Is(err, ErrLZODecompress) {
+	if _, err := readMipMapWithLimit(
+		bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes,
+	); !errors.Is(err, ErrLZODecompress) {
 		t.Fatalf("readMipMapWithLimit() error = %v, want ErrLZODecompress", err)
 	}
-	if _, _, err := NewDecoder().readMipImage(bytes.NewReader(fixture), PaxDXT1, nil); !errors.Is(err, ErrLZODecompress) {
+
+	if _, _, err := NewDecoder().readMipImage(
+		bytes.NewReader(fixture), PaxDXT1, nil,
+	); !errors.Is(err, ErrLZODecompress) {
 		t.Fatalf("Decoder.readMipImage() error = %v, want ErrLZODecompress", err)
 	}
 }
@@ -72,6 +84,7 @@ func TestDXTLZORejectsTrailingInput(t *testing.T) {
 			name: "full mip reader",
 			call: func() error {
 				_, err := readMipMapWithLimit(bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes)
+
 				return err
 			},
 		},
@@ -79,6 +92,7 @@ func TestDXTLZORejectsTrailingInput(t *testing.T) {
 			name: "reusable decoder",
 			call: func() error {
 				_, _, err := NewDecoder().readMipImage(bytes.NewReader(fixture), PaxDXT1, nil)
+
 				return err
 			},
 		},
@@ -94,10 +108,15 @@ func TestDXTLZORejectsTrailingInput(t *testing.T) {
 
 func TestDXTUnflaggedWrongPayloadSize(t *testing.T) {
 	fixture := dxtMipFixture(4, 4, []byte{1, 2, 3, 4})
-	if _, err := readMipMapWithLimit(bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes); !errors.Is(err, ErrInsufficientData) {
+	if _, err := readMipMapWithLimit(
+		bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes,
+	); !errors.Is(err, ErrInsufficientData) {
 		t.Fatalf("readMipMapWithLimit() error = %v, want ErrInsufficientData", err)
 	}
-	if _, _, err := NewDecoder().readMipImage(bytes.NewReader(fixture), PaxDXT1, nil); !errors.Is(err, ErrInsufficientData) {
+
+	if _, _, err := NewDecoder().readMipImage(
+		bytes.NewReader(fixture), PaxDXT1, nil,
+	); !errors.Is(err, ErrInsufficientData) {
 		t.Fatalf("Decoder.readMipImage() error = %v, want ErrInsufficientData", err)
 	}
 }
@@ -116,10 +135,12 @@ func TestDXTRawAndFlaggedLZOMipsDecode(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			fixture := dxtMipFixture(tt.width, 8, tt.payload)
+
 			mip, err := readMipMapWithLimit(bytes.NewReader(fixture), PaxDXT1, maxDecodedMipBytes)
 			if err != nil {
 				t.Fatalf("readMipMapWithLimit() error = %v", err)
 			}
+
 			if !bytes.Equal(mip.Data, raw) {
 				t.Fatal("decoded mip data differs from the original")
 			}
@@ -128,6 +149,7 @@ func TestDXTRawAndFlaggedLZOMipsDecode(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Decoder.readMipImage() error = %v", err)
 			}
+
 			if !ok || img.Bounds().Dx() != 8 || img.Bounds().Dy() != 8 {
 				t.Fatalf("Decoder.readMipImage() = (%v, %t), want 8x8 image", img.Bounds(), ok)
 			}

@@ -15,10 +15,13 @@ import (
 
 func encodePAA(t *testing.T, img *image.NRGBA, opts *EncodeOptions) []byte {
 	t.Helper()
+
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, opts); err != nil {
 		t.Fatalf("encode: %v", err)
 	}
+
 	return append([]byte(nil), buf.Bytes()...)
 }
 
@@ -40,6 +43,7 @@ func TestDecoderMatchesPackage(t *testing.T) {
 	}
 
 	dec := NewDecoder()
+
 	for ci, opts := range cases {
 		for ii, src := range imgs {
 			data := encodePAA(t, src, opts)
@@ -48,6 +52,7 @@ func TestDecoderMatchesPackage(t *testing.T) {
 			if err != nil {
 				t.Fatalf("case %d image %d: package decode: %v", ci, ii, err)
 			}
+
 			got, err := dec.Decode(bytes.NewReader(data))
 			if err != nil {
 				t.Fatalf("case %d image %d: decoder decode: %v", ci, ii, err)
@@ -57,6 +62,7 @@ func TestDecoderMatchesPackage(t *testing.T) {
 			if wn.Rect != gn.Rect {
 				t.Fatalf("case %d image %d: rect %v != %v", ci, ii, gn.Rect, wn.Rect)
 			}
+
 			if !bytes.Equal(wn.Pix, gn.Pix) {
 				t.Fatalf("case %d image %d: Decoder output differs from package Decode", ci, ii)
 			}
@@ -69,13 +75,16 @@ func TestDecoderReuseRejectsTrailingLZSSInput(t *testing.T) {
 		Type: PaxARGBA5, GenerateMipmaps: ptrBool(false),
 	})
 	off := firstMipOffset(parseTagg(data))
+
 	if off == 0 || off+7 > len(data) {
 		t.Fatal("invalid first mip offset")
 	}
+
 	stored := int(data[off+4]) | int(data[off+5])<<8 | int(data[off+6])<<16
 	if stored == 8*8*2 {
 		t.Fatal("fixture was not LZSS-compressed")
 	}
+
 	data = append(data, 0xA5)
 	stored++
 	data[off+4] = byte(stored)
@@ -103,6 +112,7 @@ func TestDecoderReuseStable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	first := append([]byte(nil), r1.(*image.NRGBA).Pix...)
 
 	if _, err := dec.Decode(bytes.NewReader(db)); err != nil {
@@ -113,6 +123,7 @@ func TestDecoderReuseStable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !bytes.Equal(first, r3.(*image.NRGBA).Pix) {
 		t.Fatal("re-decoding the same stream through a reused Decoder produced different pixels")
 	}
@@ -120,6 +131,7 @@ func TestDecoderReuseStable(t *testing.T) {
 
 func TestDecoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	var zero Decoder
+
 	zero.Reset()
 	zero.Reset()
 
@@ -127,32 +139,45 @@ func TestDecoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 		Type: PaxARGB8, GenerateMipmaps: ptrBool(true),
 	})
 	dec := NewDecoder()
+
 	if _, err := dec.Decode(bytes.NewReader(data)); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
+
 	if _, err := dec.DecodeMetadataHeaders(bytes.NewReader(data)); err != nil {
 		t.Fatalf("DecodeMetadataHeaders: %v", err)
 	}
-	if dec.img == nil || len(dec.payload) == 0 || len(dec.raw) == 0 ||
-		len(dec.sffo) == 0 || len(dec.mipHeaders) == 0 {
+
+	if dec.img == nil ||
+		len(dec.payload) == 0 ||
+		len(dec.raw) == 0 ||
+		len(dec.sffo) == 0 ||
+		len(dec.mipHeaders) == 0 {
 		t.Fatal("decode did not populate all retained buffers")
 	}
 
 	dec.Reset()
-	if dec.img != nil || dec.payload != nil || dec.raw != nil ||
-		dec.sffo != nil || dec.mipHeaders != nil {
+
+	if dec.img != nil ||
+		dec.payload != nil ||
+		dec.raw != nil ||
+		dec.sffo != nil ||
+		dec.mipHeaders != nil {
 		t.Fatal("Decoder.Reset did not release all retained buffers")
 	}
+
 	dec.Reset()
 
 	got, err := dec.Decode(bytes.NewReader(data))
 	if err != nil {
 		t.Fatalf("decode after reset: %v", err)
 	}
+
 	want, err := Decode(bytes.NewReader(data))
 	if err != nil {
 		t.Fatalf("package decode: %v", err)
 	}
+
 	if !bytes.Equal(got.(*image.NRGBA).Pix, want.(*image.NRGBA).Pix) {
 		t.Fatal("decode after reset differs from package decode")
 	}

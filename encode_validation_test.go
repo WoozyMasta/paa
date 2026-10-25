@@ -66,6 +66,7 @@ func TestValidateMipPayloadSize(t *testing.T) {
 	if err := validateMipPayloadSize(0xffffff); err != nil {
 		t.Fatalf("validateMipPayloadSize(max) error = %v", err)
 	}
+
 	if err := validateMipPayloadSize(0x1000000); !errors.Is(err, ErrMipDataTooLarge) {
 		t.Fatalf("validateMipPayloadSize(max+1) error = %v, want ErrMipDataTooLarge", err)
 	}
@@ -86,9 +87,11 @@ func TestEncodePreflightWritesNoBytesForInvalidDimensions(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
+
 			if err := EncodeWithOptions(&out, tt.img, tt.opts); !errors.Is(err, ErrInvalidDimensions) {
 				t.Fatalf("EncodeWithOptions() error = %v, want ErrInvalidDimensions", err)
 			}
+
 			if out.Len() != 0 {
 				t.Fatalf("EncodeWithOptions() wrote %d bytes before preflight error", out.Len())
 			}
@@ -110,6 +113,7 @@ func TestEncodeFromCompressedBlocksRejectsTooManyMipmapsBeforeWriting(t *testing
 			name: "DDS",
 			call: func(out *bytes.Buffer) error {
 				dds := &bcn.DDS{Format: bcn.FormatDXT1, Width: 1, Height: 1, Faces: []bcn.Face{{Mipmaps: mipmaps}}}
+
 				return EncodeFromDDS(out, dds, nil)
 			},
 		},
@@ -117,6 +121,7 @@ func TestEncodeFromCompressedBlocksRejectsTooManyMipmapsBeforeWriting(t *testing
 			name: "KTX",
 			call: func(out *bytes.Buffer) error {
 				ktx := &bcn.KTX{Format: bcn.FormatDXT1, Width: 1, Height: 1, Faces: []bcn.Face{{Mipmaps: mipmaps}}}
+
 				return EncodeFromKTX(out, ktx, nil)
 			},
 		},
@@ -125,9 +130,11 @@ func TestEncodeFromCompressedBlocksRejectsTooManyMipmapsBeforeWriting(t *testing
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
+
 			if err := tt.call(&out); !errors.Is(err, ErrTooManyMipmaps) {
 				t.Fatalf("encode() error = %v, want ErrTooManyMipmaps", err)
 			}
+
 			if out.Len() != 0 {
 				t.Fatalf("encode() wrote %d bytes before mip count error", out.Len())
 			}

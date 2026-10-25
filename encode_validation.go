@@ -25,6 +25,7 @@ func validateImageBounds(img image.Image) (int, int, error) {
 
 	bounds := img.Bounds()
 	width, ok := boundsDimension(bounds.Min.X, bounds.Max.X)
+
 	if !ok {
 		return 0, 0, ErrInvalidDimensions
 	}
@@ -42,6 +43,7 @@ func boundsDimension(lower, upper int) (int, bool) {
 	if upper <= lower {
 		return 0, false
 	}
+
 	if lower < 0 && upper >= 0 && (lower < -0xffff || upper > 0xffff) {
 		return 0, false
 	}
@@ -64,6 +66,7 @@ func validateMipDimensions(paxType PaxType, width, height int) error {
 	if isDXT(paxType) {
 		maxWidth = 0x7fff
 	}
+
 	if width > maxWidth {
 		return ErrInvalidDimensions
 	}
@@ -85,6 +88,7 @@ func validateMipBlocks(paxType PaxType, mips []mipBlock) error {
 	if len(mips) == 0 {
 		return ErrNoMipmaps
 	}
+
 	if len(mips) > maxSFFOOffsets {
 		return ErrTooManyMipmaps
 	}
@@ -93,6 +97,7 @@ func validateMipBlocks(paxType PaxType, mips []mipBlock) error {
 		if err := validateMipDimensions(paxType, mip.w, mip.h); err != nil {
 			return err
 		}
+
 		if err := validateMipPayloadSize(len(mip.data)); err != nil {
 			return err
 		}

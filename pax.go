@@ -25,22 +25,31 @@ func (p PaxType) Bytes() []byte {
 	switch p {
 	case PaxDXT1:
 		return []byte{1, 255}
+
 	case PaxDXT2:
 		return []byte{2, 255}
+
 	case PaxDXT3:
 		return []byte{3, 255}
+
 	case PaxDXT4:
 		return []byte{4, 255}
+
 	case PaxDXT5:
 		return []byte{5, 255}
+
 	case PaxARGB4:
 		return []byte{68, 68}
+
 	case PaxARGBA5:
 		return []byte{85, 21}
+
 	case PaxARGB8:
 		return []byte{136, 136}
+
 	case PaxGRAYA:
 		return []byte{128, 128}
+
 	default:
 		return []byte{0, 0}
 	}
@@ -56,20 +65,28 @@ func PaxTypeFromBytes(b []byte) (PaxType, bool) {
 	switch v {
 	case 0xFF01:
 		return PaxDXT1, true
+
 	case 0xFF02:
 		return PaxDXT2, true
+
 	case 0xFF03:
 		return PaxDXT3, true
+
 	case 0xFF04:
 		return PaxDXT4, true
+
 	case 0xFF05:
 		return PaxDXT5, true
+
 	case 0x4444:
 		return PaxARGB4, true
+
 	case 0x1555:
 		return PaxARGBA5, true
+
 	case 0x8888:
 		return PaxARGB8, true
+
 	case 0x8080:
 		return PaxGRAYA, true
 	}

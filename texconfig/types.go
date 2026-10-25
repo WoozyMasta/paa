@@ -31,24 +31,34 @@ func (f TexFormat) String() string {
 	switch f {
 	case TexFormatDefault:
 		return "Default"
+
 	case TexFormatP8:
 		return "P8"
+
 	case TexFormatARGB4444:
 		return "ARGB4444"
+
 	case TexFormatARGB1555:
 		return "ARGB1555"
+
 	case TexFormatAI88:
 		return "AI88"
+
 	case TexFormatDXT1:
 		return "DXT1"
+
 	case TexFormatDXT2:
 		return "DXT2"
+
 	case TexFormatDXT3:
 		return "DXT3"
+
 	case TexFormatDXT4:
 		return "DXT4"
+
 	case TexFormatDXT5:
 		return "DXT5"
+
 	default:
 		return fmt.Sprintf("TexFormat(%d)", int(f))
 	}
@@ -67,22 +77,31 @@ func ParseTexFormat(s string) (TexFormat, bool) {
 	switch s {
 	case "P8":
 		return TexFormatP8, true
+
 	case "ARGB4444":
 		return TexFormatARGB4444, true
+
 	case "ARGB1555":
 		return TexFormatARGB1555, true
+
 	case "AI88":
 		return TexFormatAI88, true
+
 	case "DXT1":
 		return TexFormatDXT1, true
+
 	case "DXT2":
 		return TexFormatDXT2, true
+
 	case "DXT3":
 		return TexFormatDXT3, true
+
 	case "DXT4":
 		return TexFormatDXT4, true
+
 	case "DXT5":
 		return TexFormatDXT5, true
+
 	default:
 		return TexFormatDefault, false
 	}
@@ -126,22 +145,31 @@ func (f MipmapFilter) String() string {
 	switch f {
 	case MipmapFilterDefault:
 		return "Default"
+
 	case MipmapFilterFadeOutAlpha:
 		return "FadeOutAlpha"
+
 	case MipmapFilterNormalizeNormalMap:
 		return "NormalizeNormalMap"
+
 	case MipmapFilterFadeOut:
 		return "FadeOut"
+
 	case MipmapFilterAlphaNoise:
 		return "AlphaNoise"
+
 	case MipmapFilterNormalizeNormalMapAlpha:
 		return "NormalizeNormalMapAlpha"
+
 	case MipmapFilterNormalizeNormalMapNoise:
 		return "NormalizeNormalMapNoise"
+
 	case MipmapFilterNormalizeNormalMapFade:
 		return "NormalizeNormalMapFade"
+
 	case MipmapFilterAddAlphaNoise:
 		return "AddAlphaNoise"
+
 	default:
 		return fmt.Sprintf("MipmapFilter(%d)", int(f))
 	}
@@ -161,20 +189,28 @@ func ParseMipmapFilter(s string) (MipmapFilter, bool) {
 	switch s {
 	case "fadeoutalpha":
 		return MipmapFilterFadeOutAlpha, true
+
 	case "normalizenormalmap":
 		return MipmapFilterNormalizeNormalMap, true
+
 	case "fadeout":
 		return MipmapFilterFadeOut, true
+
 	case "alphanoise":
 		return MipmapFilterAlphaNoise, true
+
 	case "normalizenormalmapalpha":
 		return MipmapFilterNormalizeNormalMapAlpha, true
+
 	case "normalizenormalmapnoise":
 		return MipmapFilterNormalizeNormalMapNoise, true
+
 	case "normalizenormalmapfade":
 		return MipmapFilterNormalizeNormalMapFade, true
+
 	case "addalphanoise":
 		return MipmapFilterAddAlphaNoise, true
+
 	default:
 		return MipmapFilterDefault, false
 	}
@@ -211,10 +247,13 @@ func (m ErrorMetrics) String() string {
 	switch m {
 	case ErrorMetricsDefault:
 		return "Default"
+
 	case ErrorMetricsDistance:
 		return "Distance"
+
 	case ErrorMetricsNormalMap:
 		return "NormalMap"
+
 	default:
 		return fmt.Sprintf("ErrorMetrics(%d)", int(m))
 	}
@@ -229,10 +268,13 @@ func ParseErrorMetrics(s string) (ErrorMetrics, bool) {
 	switch s {
 	case "", "default":
 		return ErrorMetricsDefault, true
+
 	case "distance":
 		return ErrorMetricsDistance, true
+
 	case "normalmap":
 		return ErrorMetricsNormalMap, true
+
 	default:
 		return ErrorMetricsDefault, false
 	}
@@ -249,7 +291,9 @@ func (m *ErrorMetrics) UnmarshalText(text []byte) error {
 	if !ok {
 		return fmt.Errorf("unknown ErrorMetrics %q", string(text))
 	}
+
 	*m = val
+
 	return nil
 }
 
@@ -269,12 +313,16 @@ func (s SwizzleSource) String() string {
 	switch s {
 	case SwizzleA:
 		return "A"
+
 	case SwizzleR:
 		return "R"
+
 	case SwizzleG:
 		return "G"
+
 	case SwizzleB:
 		return "B"
+
 	default:
 		return fmt.Sprintf("SwizzleSource(%d)", int(s))
 	}
@@ -289,12 +337,16 @@ func parseSwizzleSource(s string) (SwizzleSource, bool) {
 	switch s {
 	case "A":
 		return SwizzleA, true
+
 	case "R":
 		return SwizzleR, true
+
 	case "G":
 		return SwizzleG, true
+
 	case "B":
 		return SwizzleB, true
+
 	default:
 		return SwizzleA, false
 	}
@@ -314,6 +366,7 @@ type SwizzleExpr struct {
 func ParseSwizzleExpr(s string) (SwizzleExpr, error) {
 	raw := strings.TrimSpace(s)
 	raw = strings.Trim(raw, "\"")
+
 	if raw == "" {
 		return SwizzleExpr{}, ErrEmptySwizzleExpression
 	}
@@ -354,6 +407,7 @@ func (e SwizzleExpr) String() string {
 		if e.ConstValue == 0 {
 			return "0"
 		}
+
 		return "1"
 	}
 
@@ -382,6 +436,7 @@ func (e *SwizzleExpr) UnmarshalText(text []byte) error {
 	}
 
 	*e = val
+
 	return nil
 }
 
@@ -421,12 +476,16 @@ func channelValue(src SwizzleSource, r, g, b, a byte) byte {
 	switch src {
 	case SwizzleA:
 		return a
+
 	case SwizzleR:
 		return r
+
 	case SwizzleG:
 		return g
+
 	case SwizzleB:
 		return b
+
 	default:
 		return 0
 	}
@@ -463,30 +522,36 @@ func (s ChannelSwizzle) ZIWSTag() ([4]byte, bool, error) {
 	}
 
 	var tag [4]byte
+
 	v, ok := ziwsValue(s.A, SwizzleA)
+
 	if !ok {
 		return tag, false, fmt.Errorf("unsupported swizzle expr for A: %q", s.A.String())
 	}
 
 	tag[0] = v
 	v, ok = ziwsValue(s.R, SwizzleR)
+
 	if !ok {
 		return tag, false, fmt.Errorf("unsupported swizzle expr for R: %q", s.R.String())
 	}
 
 	tag[1] = v
 	v, ok = ziwsValue(s.G, SwizzleG)
+
 	if !ok {
 		return tag, false, fmt.Errorf("unsupported swizzle expr for G: %q", s.G.String())
 	}
 
 	tag[2] = v
 	v, ok = ziwsValue(s.B, SwizzleB)
+
 	if !ok {
 		return tag, false, fmt.Errorf("unsupported swizzle expr for B: %q", s.B.String())
 	}
 
 	tag[3] = v
+
 	return tag, true, nil
 }
 
@@ -514,6 +579,7 @@ func ziwsValue(expr SwizzleExpr, def SwizzleSource) (byte, bool) {
 		if expr.ConstValue == 0 {
 			return ziwsZero, true
 		}
+
 		return ziwsOne, true
 	}
 
@@ -525,24 +591,28 @@ func ziwsValue(expr SwizzleExpr, def SwizzleSource) (byte, bool) {
 		if expr.Invert {
 			return ziwsInvA, true
 		}
+
 		return ziwsA, true
 
 	case SwizzleR:
 		if expr.Invert {
 			return ziwsInvR, true
 		}
+
 		return ziwsR, true
 
 	case SwizzleG:
 		if expr.Invert {
 			return ziwsInvG, true
 		}
+
 		return ziwsG, true
 
 	case SwizzleB:
 		if expr.Invert {
 			return ziwsInvB, true
 		}
+
 		return ziwsB, true
 
 	default:

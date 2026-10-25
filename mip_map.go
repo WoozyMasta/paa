@@ -62,9 +62,11 @@ func readMipMap(r io.Reader, paxType PaxType) (*MipMap, error) {
 // readMipMapWithLimit reads one mipmap while bounding its decoded payload size.
 func readMipMapWithLimit(r io.Reader, paxType PaxType, rawLimit int) (*MipMap, error) {
 	var w, h uint16
+
 	if err := binary.Read(r, binary.LittleEndian, &w); err != nil {
 		return nil, err
 	}
+
 	if err := binary.Read(r, binary.LittleEndian, &h); err != nil {
 		return nil, err
 	}
@@ -76,9 +78,11 @@ func readMipMapWithLimit(r io.Reader, paxType PaxType, rawLimit int) (*MipMap, e
 	// Arma2+ LZO: for DXT only, top bit of width is compression flag.
 	lzoFlag := isDXT(paxType) && (w&0x8000) != 0
 	width := w
+
 	if lzoFlag {
 		width = w & 0x7FFF
 	}
+
 	height := h
 
 	if err := checkMipBudget(int(width), int(height)); err != nil {
@@ -86,15 +90,18 @@ func readMipMapWithLimit(r io.Reader, paxType PaxType, rawLimit int) (*MipMap, e
 	}
 
 	var sizeBuf [3]byte
+
 	if _, err := io.ReadFull(r, sizeBuf[:]); err != nil {
 		return nil, err
 	}
 
 	storedSize := int(sizeBuf[0]) | int(sizeBuf[1])<<8 | int(sizeBuf[2])<<16
 	expectedRaw := expectedMipSize(paxType, int(width), int(height))
+
 	if expectedRaw < 0 {
 		return nil, ErrUnsupportedPixelFmt
 	}
+
 	if expectedRaw > rawLimit {
 		return nil, ErrImageTooLarge
 	}
@@ -110,25 +117,33 @@ func readMipMapWithLimit(r io.Reader, paxType PaxType, rawLimit int) (*MipMap, e
 	}
 
 	var raw []byte
+
 	switch {
 	case isDXT(paxType):
 		if !lzoFlag {
 			if storedSize != expectedRaw {
 				return nil, ErrInsufficientData
 			}
+
 			raw = payload
+
 			break
 		}
 
 		lzoDst := make([]byte, expectedRaw)
+
 		dec, nRead, err := lzo.DecompressNInto(payload, lzoDst)
 		if err != nil {
 			return nil, errors.Join(ErrLZODecompress, err)
 		}
 
 		if nRead != len(payload) {
-			return nil, errors.Join(ErrLZODecompress, fmt.Errorf("%w: consumed %d of %d bytes", ErrLZOTrailingInput, nRead, len(payload)))
+			return nil, errors.Join(
+				ErrLZODecompress,
+				fmt.Errorf("%w: consumed %d of %d bytes", ErrLZOTrailingInput, nRead, len(payload)),
+			)
 		}
+
 		if len(dec) != expectedRaw {
 			return nil, errors.Join(ErrLZODecompress, fmt.Errorf("decoded %d bytes, want %d", len(dec), expectedRaw))
 		}
@@ -162,17 +177,23 @@ func expectedMipSize(paxType PaxType, width, height int) int {
 	if width <= 0 || height <= 0 {
 		return 0
 	}
+
 	switch paxType {
 	case PaxDXT1:
 		return ((width + 3) / 4) * ((height + 3) / 4) * 8
+
 	case PaxDXT2, PaxDXT3, PaxDXT4, PaxDXT5:
 		return ((width + 3) / 4) * ((height + 3) / 4) * 16
+
 	case PaxARGB8:
 		return width * height * 4
+
 	case PaxARGBA5, PaxARGB4:
 		return width * height * 2
+
 	case PaxGRAYA:
 		return width * height * 2
+
 	default:
 		return -1
 	}
@@ -193,6 +214,7 @@ func (m *MipMap) ImageWithOptions(opts *DecodeOptions) (image.Image, error) {
 	if err := validateMipDimensions(m.Type, w, h); err != nil {
 		return nil, err
 	}
+
 	if err := checkMipBudget(w, h); err != nil {
 		return nil, err
 	}
@@ -201,6 +223,7 @@ func (m *MipMap) ImageWithOptions(opts *DecodeOptions) (image.Image, error) {
 	if expected < 0 {
 		return nil, ErrUnsupportedPixelFmt
 	}
+
 	if len(m.Data) != expected {
 		return nil, fmt.Errorf("%w: mip payload %d, want %d", ErrInsufficientData, len(m.Data), expected)
 	}
@@ -233,18 +256,25 @@ func paxToBcnFormat(p PaxType) bcn.Format {
 	switch p {
 	case PaxDXT1:
 		return bcn.FormatDXT1
+
 	case PaxDXT3:
 		return bcn.FormatDXT3
+
 	case PaxDXT5:
 		return bcn.FormatDXT5
+
 	case PaxDXT2:
 		return bcn.FormatDXT3
+
 	case PaxDXT4:
 		return bcn.FormatDXT5
+
 	case PaxARGBA5:
 		return bcn.FormatRGBA5551
+
 	case PaxARGB8:
 		return bcn.FormatBGRA8
+
 	default:
 		return bcn.FormatUnknown
 	}

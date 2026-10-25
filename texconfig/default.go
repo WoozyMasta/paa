@@ -27,6 +27,7 @@ func initDefaultTexConvert() {
 func DefaultTexConvertConfig() (TexConvertConfig, error) {
 	defaultTexConvertOnce.Do(initDefaultTexConvert)
 	defaultTexConvertMu.RLock()
+
 	defer defaultTexConvertMu.RUnlock()
 
 	return defaultTexConvertCfgv.Clone(), defaultTexConvertErr
@@ -37,6 +38,7 @@ func DefaultTexConvertConfig() (TexConvertConfig, error) {
 func SetDefaultTexConvertConfig(cfg TexConvertConfig) {
 	defaultTexConvertOnce.Do(initDefaultTexConvert)
 	defaultTexConvertMu.Lock()
+
 	defaultTexConvertCfgv = cfg.Clone()
 	defaultTexConvertErr = nil
 	defaultTexConvertMu.Unlock()

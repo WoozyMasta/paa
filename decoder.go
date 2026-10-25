@@ -79,6 +79,7 @@ func (d *Decoder) DecodeWithOptions(r io.Reader, opts *DecodeOptions) (image.Ima
 		if err != nil {
 			return nil, err
 		}
+
 		if !ok {
 			continue
 		}
@@ -94,12 +95,14 @@ func (d *Decoder) DecodeWithOptions(r io.Reader, opts *DecodeOptions) (image.Ima
 // ok is false for the dummy (0x0) mip.
 func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions) (*image.NRGBA, bool, error) {
 	var hdr [4]byte
+
 	if _, err := io.ReadFull(r, hdr[:]); err != nil {
 		return nil, false, err
 	}
 
 	w := binary.LittleEndian.Uint16(hdr[0:2])
 	h := binary.LittleEndian.Uint16(hdr[2:4])
+
 	if w == 0 && h == 0 {
 		return nil, false, nil
 	}
@@ -107,9 +110,11 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 	// Arma2+ LZO: for DXT only, the top bit of width is the compression flag.
 	lzoFlag := isDXT(paxType) && (w&0x8000) != 0
 	width := int(w)
+
 	if lzoFlag {
 		width = int(w & 0x7FFF)
 	}
+
 	height := int(h)
 
 	if err := checkMipBudget(width, height); err != nil {
@@ -117,9 +122,11 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 	}
 
 	var sizeBuf [3]byte
+
 	if _, err := io.ReadFull(r, sizeBuf[:]); err != nil {
 		return nil, false, err
 	}
+
 	storedSize := int(sizeBuf[0]) | int(sizeBuf[1])<<8 | int(sizeBuf[2])<<16
 
 	// Reject a payload larger than the remaining stream before allocating.
@@ -138,6 +145,7 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 	}
 
 	var raw []byte
+
 	switch {
 	case isDXT(paxType):
 		if !lzoFlag {
@@ -146,19 +154,29 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 			}
 
 			raw = d.payload
+
 			break
 		}
 
 		d.raw = ensureLen(d.raw, expectedRaw)
+
 		dec, nRead, derr := lzo.DecompressNInto(d.payload, d.raw)
 		if derr != nil {
 			return nil, false, errors.Join(ErrLZODecompress, derr)
 		}
+
 		if nRead != len(d.payload) {
-			return nil, false, errors.Join(ErrLZODecompress, fmt.Errorf("%w: consumed %d of %d bytes", ErrLZOTrailingInput, nRead, len(d.payload)))
+			return nil, false, errors.Join(
+				ErrLZODecompress,
+				fmt.Errorf("%w: consumed %d of %d bytes", ErrLZOTrailingInput, nRead, len(d.payload)),
+			)
 		}
+
 		if len(dec) != expectedRaw {
-			return nil, false, errors.Join(ErrLZODecompress, fmt.Errorf("decoded %d bytes, want %d", len(dec), expectedRaw))
+			return nil, false, errors.Join(
+				ErrLZODecompress,
+				fmt.Errorf("decoded %d bytes, want %d", len(dec), expectedRaw),
+			)
 		}
 
 		raw = dec
@@ -168,10 +186,12 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 
 	default:
 		d.raw = ensureLen(d.raw, expectedRaw)
+
 		nRead, derr := lzss.DecompressInto(d.raw, d.payload, lzss.SignedLenientOptions())
 		if derr != nil {
 			return nil, false, errors.Join(ErrLZSSDecompress, derr)
 		}
+
 		if nRead != len(d.payload) {
 			return nil, false, errors.Join(ErrLZSSDecompress,
 				fmt.Errorf("%w: consumed %d of %d bytes", lzss.ErrTrailingData, nRead, len(d.payload)))
@@ -192,6 +212,7 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 		if derr != nil {
 			return nil, false, errors.Join(ErrDXTDecode, derr)
 		}
+
 		d.img = img
 
 		return img, true, nil

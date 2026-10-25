@@ -17,7 +17,9 @@ import (
 
 func ExampleEncode() {
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+
 	var encoded bytes.Buffer
+
 	if err := paa.Encode(&encoded, img); err != nil {
 		panic(err)
 	}
@@ -37,7 +39,9 @@ func ExampleEncode() {
 func ExampleDecodePAA() {
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
 	noMips := false
+
 	var encoded bytes.Buffer
+
 	if err := paa.EncodeWithOptions(&encoded, img, &paa.EncodeOptions{
 		Type:            paa.PaxARGB8,
 		GenerateMipmaps: &noMips,
@@ -49,6 +53,7 @@ func ExampleDecodePAA() {
 	if err != nil {
 		panic(err)
 	}
+
 	fmt.Println(len(texture.MipMaps))
 
 	// Output:
@@ -65,6 +70,7 @@ func ExampleEncodeWithTexConfig() {
 	img.SetNRGBA(1, 1, color.NRGBA{R: 255, G: 128, B: 64, A: 255})
 
 	var encoded bytes.Buffer
+
 	if err := paa.EncodeWithTexConfig(&encoded, img, "vehicle_co.paa", cfg); err != nil {
 		panic(err)
 	}
@@ -80,6 +86,7 @@ func ExampleDecodeToDDS() {
 	noMips := false
 
 	var encoded bytes.Buffer
+
 	if err := paa.EncodeWithOptions(&encoded, img, &paa.EncodeOptions{
 		Type:            paa.PaxARGB8,
 		GenerateMipmaps: &noMips,
@@ -100,9 +107,12 @@ func ExampleDecodeToDDS() {
 
 func ExampleEncoder_Encode() {
 	encoder := paa.NewEncoder()
+
 	for _, size := range []int{4, 8} {
 		img := image.NewNRGBA(image.Rect(0, 0, size, size))
+
 		var encoded bytes.Buffer
+
 		if err := encoder.Encode(&encoded, img); err != nil {
 			panic(err)
 		}
@@ -117,7 +127,9 @@ func ExampleEncoder_Encode() {
 
 func ExampleDecodeMetadataHeaders() {
 	img := image.NewNRGBA(image.Rect(0, 0, 16, 8))
+
 	var encoded bytes.Buffer
+
 	if err := paa.Encode(&encoded, img); err != nil {
 		panic(err)
 	}

@@ -16,20 +16,28 @@ func applyMipmapFilter(img *image.NRGBA, level int, filter texconfig.MipmapFilte
 	switch filter {
 	case texconfig.MipmapFilterFadeOut:
 		fadeOutRGB(img, level)
+
 	case texconfig.MipmapFilterFadeOutAlpha:
 		fadeOutAlpha(img, level)
+
 	case texconfig.MipmapFilterAlphaNoise:
 		applyAlphaNoise(img, level, 8)
+
 	case texconfig.MipmapFilterAddAlphaNoise:
 		applyAlphaNoise(img, level, 16)
+
 	case texconfig.MipmapFilterNormalizeNormalMap:
 		normalizeNormalMap(img, false, false, level)
+
 	case texconfig.MipmapFilterNormalizeNormalMapAlpha:
 		normalizeNormalMap(img, true, false, level)
+
 	case texconfig.MipmapFilterNormalizeNormalMapNoise:
 		normalizeNormalMap(img, true, false, level)
+
 	case texconfig.MipmapFilterNormalizeNormalMapFade:
 		normalizeNormalMap(img, true, true, level)
+
 	default:
 	}
 }
@@ -37,6 +45,7 @@ func applyMipmapFilter(img *image.NRGBA, level int, filter texconfig.MipmapFilte
 // fadeOutRGB fades out the RGB channels (r, g, b) by a factor.
 func fadeOutRGB(img *image.NRGBA, level int) {
 	f := math.Pow(0.5, float64(level))
+
 	for y := 0; y < img.Rect.Dy(); y++ {
 		row := y * img.Stride
 		for x := 0; x < img.Rect.Dx(); x++ {
@@ -51,6 +60,7 @@ func fadeOutRGB(img *image.NRGBA, level int) {
 // fadeOutAlpha fades out the alpha channel.
 func fadeOutAlpha(img *image.NRGBA, level int) {
 	f := math.Pow(0.5, float64(level))
+
 	for y := 0; y < img.Rect.Dy(); y++ {
 		row := y * img.Stride
 		for x := 0; x < img.Rect.Dx(); x++ {
@@ -75,6 +85,7 @@ func applyAlphaNoise(img *image.NRGBA, level int, strength int) {
 // normalizeNormalMap normalizes the normal vector (r, g, b) to a unit vector.
 func normalizeNormalMap(img *image.NRGBA, keepAlpha, fade bool, level int) {
 	f := math.Pow(0.5, float64(level))
+
 	for y := 0; y < img.Rect.Dy(); y++ {
 		row := y * img.Stride
 		for x := 0; x < img.Rect.Dx(); x++ {
@@ -94,6 +105,7 @@ func normalizeNormalMap(img *image.NRGBA, keepAlpha, fade bool, level int) {
 			img.Pix[off+0] = nr
 			img.Pix[off+1] = ng
 			img.Pix[off+2] = nb
+
 			if keepAlpha {
 				img.Pix[off+3] = a
 			} else {
@@ -109,6 +121,7 @@ func normalizeNormal(r, g, b byte) (byte, byte, byte) {
 	ny := (float64(g)/255.0)*2.0 - 1.0
 	nz := (float64(b)/255.0)*2.0 - 1.0
 	l := math.Sqrt(nx*nx + ny*ny + nz*nz)
+
 	if l > 0 {
 		nx /= l
 		ny /= l
@@ -134,7 +147,7 @@ func blendToValue(v byte, target byte, factor float64) byte {
 
 // alphaNoise generates a noise value for the alpha channel.
 func alphaNoise(x, y, level, strength int) int {
-	n := uint32(x)*1103515245 + uint32(y)*12345 + uint32(level)*1013904223 //nolint:gosec // deterministic noise uses wraparound
+	n := uint32(x)*1103515245 + uint32(y)*12345 + uint32(level)*1013904223
 	n ^= n >> 13
 	n *= 0x85ebca6b
 	v := int(n&0x1f) - 16
@@ -151,8 +164,10 @@ func clampU8(v int) uint8 {
 	if v < 0 {
 		return 0
 	}
+
 	if v > 255 {
 		return 255
 	}
+
 	return uint8(v)
 }

@@ -26,6 +26,7 @@ func TestMipMapImageRequiresExactPayloadSize(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			payload := make([]byte, tt.size)
 			mip := &MipMap{Data: payload, Type: tt.format, Width: 2, Height: 2}
+
 			if _, err := mip.Image(); err != nil {
 				t.Fatalf("Image() with exact payload: %v", err)
 			}
@@ -59,6 +60,7 @@ func TestDecodePixelFormatRequiresExactPayloadSize(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			img := image.NewNRGBA(image.Rect(0, 0, 2, 2))
 			payload := make([]byte, tt.size)
+
 			if err := decodePixelFormat(tt.format, payload, 2, 2, img); err != nil {
 				t.Fatalf("decodePixelFormat() with exact payload: %v", err)
 			}
@@ -74,6 +76,7 @@ func TestDecodePixelFormatRequiresExactPayloadSize(t *testing.T) {
 
 func TestMipMapImageValidatesReceiverDimensionsAndBudget(t *testing.T) {
 	var nilMip *MipMap
+
 	if _, err := nilMip.ImageWithOptions(nil); !errors.Is(err, ErrNilMipMap) {
 		t.Fatalf("nil mip ImageWithOptions() error = %v, want ErrNilMipMap", err)
 	}

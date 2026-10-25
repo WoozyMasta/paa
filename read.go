@@ -44,14 +44,15 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 
 	return image.Config{
 		ColorModel: color.NRGBAModel,
-		Width:      int(width),  //nolint:gosec // mip dimensions are uint16 by format.
-		Height:     int(height), //nolint:gosec // mip dimensions are uint16 by format.
+		Width:      int(width),
+		Height:     int(height),
 	}, nil
 }
 
 // readFirstMipMap reads headers/tags and returns the first non-dummy mip map only.
 func readFirstMipMap(r io.Reader) (PaxType, firstMipTags, *MipMap, error) {
 	var err error
+
 	r, seeker, err := ensureSeeker(r)
 	if err != nil {
 		return 0, firstMipTags{}, nil, err
@@ -90,6 +91,7 @@ func readFirstMipMap(r io.Reader) (PaxType, firstMipTags, *MipMap, error) {
 // readFirstMipHeader reads only width/height for the first non-dummy mip map.
 func readFirstMipHeader(r io.Reader) (uint16, uint16, error) {
 	var err error
+
 	r, seeker, err := ensureSeeker(r)
 	if err != nil {
 		return 0, 0, err
@@ -111,9 +113,11 @@ func readFirstMipHeader(r io.Reader) (uint16, uint16, error) {
 		}
 
 		var w, h uint16
+
 		if err := binary.Read(r, binary.LittleEndian, &w); err != nil {
 			return 0, 0, err
 		}
+
 		if err := binary.Read(r, binary.LittleEndian, &h); err != nil {
 			return 0, 0, err
 		}
@@ -140,7 +144,9 @@ func applySwizzleTag(tags map[string][]byte, pType PaxType, img image.Image) ima
 	}
 
 	var swiz [4]byte
+
 	copy(swiz[:], tag)
+
 	return applySwizzlePayloadTag(swiz, pType, img)
 }
 
@@ -158,6 +164,7 @@ func applySwizzlePayloadTag(swiz [4]byte, pType PaxType, img image.Image) image.
 	if pType != PaxDXT5 {
 		return img
 	}
+
 	if swiz == swizzleDXT5NM {
 		return unswizzleNormalMap(img)
 	}
@@ -178,6 +185,7 @@ func applySwizzlePayloadTag(swiz [4]byte, pType PaxType, img image.Image) image.
 // so that we can seek (e.g. for image.Decode which may pass a non-seekable reader).
 func DecodePAA(r io.Reader) (*PAA, error) {
 	var err error
+
 	r, seeker, err := ensureSeeker(r)
 	if err != nil {
 		return nil, err
@@ -205,6 +213,7 @@ func DecodePAA(r io.Reader) (*PAA, error) {
 
 	// Read mipmaps from SFFO offsets while bounding the aggregate decoded payload.
 	remainingDecoded := maxDecodedMipBytes
+
 	for _, offset := range offsets {
 		if _, err := seeker.Seek(int64(offset), io.SeekStart); err != nil {
 			return nil, err
@@ -218,6 +227,7 @@ func DecodePAA(r io.Reader) (*PAA, error) {
 		if mm == nil {
 			continue
 		}
+
 		remainingDecoded -= len(mm.Data)
 
 		paa.MipMaps = append(paa.MipMaps, mm)
@@ -230,6 +240,7 @@ func DecodePAA(r io.Reader) (*PAA, error) {
 // Returns ErrNoMipmaps if n is out of range.
 func DecodeNthMip(r io.Reader, n int, opts *DecodeOptions) (image.Image, error) {
 	var err error
+
 	r, seeker, err := ensureSeeker(r)
 	if err != nil {
 		return nil, err
@@ -262,6 +273,7 @@ func DecodeNthMip(r io.Reader, n int, opts *DecodeOptions) (image.Image, error) 
 	if err != nil {
 		return nil, err
 	}
+
 	if mm == nil {
 		return nil, ErrNoMipmaps
 	}
@@ -280,6 +292,7 @@ func (p *PAA) AllImages(opts *DecodeOptions) ([]image.Image, error) {
 	if p == nil {
 		return nil, ErrNilPAA
 	}
+
 	if len(p.MipMaps) == 0 {
 		return nil, ErrNoMipmaps
 	}

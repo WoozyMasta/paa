@@ -20,9 +20,11 @@ func TestEncodeDoesNotReadImageConcurrently(t *testing.T) {
 	noMips := false
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, &EncodeOptions{Type: PaxDXT5, GenerateMipmaps: &noMips}); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
+
 	if img.concurrent.Load() {
 		t.Fatal("EncodeWithOptions called image.At concurrently")
 	}
@@ -39,6 +41,7 @@ func (img *serializedImage) At(x, y int) color.Color {
 		img.concurrent.Store(true)
 		img.mu.Lock()
 	}
+
 	defer img.mu.Unlock()
 
 	for range 32 {
@@ -53,6 +56,7 @@ func TestEncodeDXT3UsesBC2Payload(t *testing.T) {
 	noMips := false
 
 	var buf bytes.Buffer
+
 	if err := EncodeWithOptions(&buf, img, &EncodeOptions{Type: PaxDXT3, GenerateMipmaps: &noMips}); err != nil {
 		t.Fatalf("EncodeWithOptions: %v", err)
 	}
@@ -61,15 +65,19 @@ func TestEncodeDXT3UsesBC2Payload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodePAA: %v", err)
 	}
+
 	if p.Type != PaxDXT3 {
 		t.Fatalf("PAA type = %v, want %v", p.Type, PaxDXT3)
 	}
+
 	if len(p.MipMaps) != 1 {
 		t.Fatalf("mipmaps = %d, want 1", len(p.MipMaps))
 	}
+
 	if got, want := len(p.MipMaps[0].Data), 64; got != want {
 		t.Fatalf("DXT3 payload = %d bytes, want %d", got, want)
 	}
+
 	if _, err := p.MipMaps[0].Image(); err != nil {
 		t.Fatalf("decode DXT3 mip: %v", err)
 	}
@@ -87,10 +95,13 @@ func TestEncodeRejectsPremultipliedDXT(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var buf bytes.Buffer
+
 			err := EncodeWithOptions(&buf, img, &EncodeOptions{Type: tt.paxType})
+
 			if !errors.Is(err, ErrUnsupportedFormat) {
 				t.Fatalf("EncodeWithOptions error = %v, want ErrUnsupportedFormat", err)
 			}
+
 			if buf.Len() != 0 {
 				t.Fatalf("encoded %d bytes before rejecting %v", buf.Len(), tt.paxType)
 			}
@@ -106,6 +117,7 @@ func encoderTestImage(w, h int, alpha bool) *image.NRGBA {
 			if alpha {
 				a = uint8((x ^ y) & 0xFF)
 			}
+
 			img.SetNRGBA(x, y, color.NRGBA{
 				R: uint8(x * 7),
 				G: uint8(y * 5),
@@ -114,6 +126,7 @@ func encoderTestImage(w, h int, alpha bool) *image.NRGBA {
 			})
 		}
 	}
+
 	return img
 }
 
@@ -138,15 +151,19 @@ func TestEncoderMatchesPackage(t *testing.T) {
 	}
 
 	enc := NewEncoder()
+
 	for ci, opts := range cases {
 		for ii, img := range imgs {
 			var want, got bytes.Buffer
+
 			if err := EncodeWithOptions(&want, img, opts); err != nil {
 				t.Fatalf("case %d image %d: package encode: %v", ci, ii, err)
 			}
+
 			if err := enc.EncodeWithOptions(&got, img, opts); err != nil {
 				t.Fatalf("case %d image %d: encoder encode: %v", ci, ii, err)
 			}
+
 			if !bytes.Equal(want.Bytes(), got.Bytes()) {
 				t.Fatalf("case %d image %d: Encoder output differs from package EncodeWithOptions", ci, ii)
 			}
@@ -158,6 +175,7 @@ func TestEncodePixelFormatIntoReusesAndOverwritesBuffer(t *testing.T) {
 	img := encoderTestImage(4, 3, true)
 	buffer := bytes.Repeat([]byte{0xFF}, 4*3*4)
 	want := make([]byte, 0, 4*3*4)
+
 	for y := range 3 {
 		for x := range 4 {
 			c := img.NRGBAAt(x, y)
@@ -169,9 +187,11 @@ func TestEncodePixelFormatIntoReusesAndOverwritesBuffer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("encodePixelFormatInto: %v", err)
 	}
+
 	if &got[0] != &buffer[0] {
 		t.Fatal("encodePixelFormatInto did not reuse destination storage")
 	}
+
 	if !bytes.Equal(got, want) {
 		t.Fatal("encodePixelFormatInto output differs from encodePixelFormat")
 	}
@@ -185,17 +205,21 @@ func TestEncoderReuseStable(t *testing.T) {
 	opts := &EncodeOptions{Type: PaxDXT5, UseLZO: true}
 
 	enc := NewEncoder()
+
 	var first bytes.Buffer
+
 	if err := enc.EncodeWithOptions(&first, a, opts); err != nil {
 		t.Fatal(err)
 	}
 
 	var other bytes.Buffer
+
 	if err := enc.EncodeWithOptions(&other, b, opts); err != nil {
 		t.Fatal(err)
 	}
 
 	var again bytes.Buffer
+
 	if err := enc.EncodeWithOptions(&again, a, opts); err != nil {
 		t.Fatal(err)
 	}
@@ -207,41 +231,61 @@ func TestEncoderReuseStable(t *testing.T) {
 
 func TestEncoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	var zero Encoder
+
 	zero.Reset()
 	zero.Reset()
 
 	enc := NewEncoder()
 	img := encoderTestImage(32, 24, true)
+
 	if err := enc.EncodeWithOptions(&bytes.Buffer{}, img, &EncodeOptions{
 		Type: PaxARGB8, GenerateMipmaps: ptrBool(true),
 	}); err != nil {
 		t.Fatalf("encode non-DXT image: %v", err)
 	}
+
 	if err := enc.EncodeWithOptions(&bytes.Buffer{}, img, &EncodeOptions{
 		Type: PaxDXT5, NormalMapSwizzle: true,
 	}); err != nil {
 		t.Fatalf("encode DXT image: %v", err)
 	}
-	if len(enc.mipPool) == 0 || len(enc.mipImages) == 0 || enc.transform == nil ||
-		len(enc.dxtBuf) == 0 || len(enc.rawBuf) == 0 || len(enc.payloads) == 0 || len(enc.mips) == 0 {
+
+	if len(enc.mipPool) == 0 ||
+		len(enc.mipImages) == 0 ||
+		enc.transform == nil ||
+		len(enc.dxtBuf) == 0 ||
+		len(enc.rawBuf) == 0 ||
+		len(enc.payloads) == 0 ||
+		len(enc.mips) == 0 {
 		t.Fatal("encode did not populate all retained buffers")
 	}
 
 	enc.Reset()
-	if enc.mipPool != nil || enc.mipImages != nil || enc.transform != nil ||
-		enc.dxtBuf != nil || enc.rawBuf != nil || enc.payloads != nil || enc.mips != nil {
+
+	if enc.mipPool != nil ||
+		enc.mipImages != nil ||
+		enc.transform != nil ||
+		enc.dxtBuf != nil ||
+		enc.rawBuf != nil ||
+		enc.payloads != nil ||
+		enc.mips != nil {
 		t.Fatal("Encoder.Reset did not release all retained buffers")
 	}
+
 	enc.Reset()
 
 	opts := &EncodeOptions{Type: PaxARGB8, GenerateMipmaps: ptrBool(false)}
+
 	var got, want bytes.Buffer
+
 	if err := enc.EncodeWithOptions(&got, img, opts); err != nil {
 		t.Fatalf("encode after reset: %v", err)
 	}
+
 	if err := EncodeWithOptions(&want, img, opts); err != nil {
 		t.Fatalf("package encode: %v", err)
 	}
+
 	if !bytes.Equal(got.Bytes(), want.Bytes()) {
 		t.Fatal("encode after reset differs from package encode")
 	}

@@ -38,37 +38,47 @@ func TestEncodeWithTexConfigFormats(t *testing.T) {
 			if err != nil {
 				t.Fatalf("DefaultTexConvertConfig: %v", err)
 			}
+
 			cfg.DisableLZO = true
 			found := false
+
 			for i := range cfg.Hints {
 				if cfg.Hints[i].Pattern == "*_co.*" {
 					cfg.Hints[i].Format = tt.format
 					found = true
+
 					break
 				}
 			}
+
 			if !found {
 				t.Fatal("default config has no color-map hint")
 			}
 
 			img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
-			for y := 0; y < 8; y++ {
-				for x := 0; x < 8; x++ {
+
+			for y := range 8 {
+				for x := range 8 {
 					img.SetNRGBA(x, y, color.NRGBA{R: 180, G: 100, B: 40, A: tt.alpha})
 				}
 			}
 
 			var encoded bytes.Buffer
+
 			err = EncodeWithTexConfig(&encoded, img, "texture_co.paa", cfg)
+
 			if tt.wantError != nil {
 				if !errors.Is(err, tt.wantError) {
 					t.Fatalf("EncodeWithTexConfig error = %v, want %v", err, tt.wantError)
 				}
+
 				if encoded.Len() != 0 {
 					t.Fatalf("EncodeWithTexConfig wrote %d bytes before rejecting format", encoded.Len())
 				}
+
 				return
 			}
+
 			if err != nil {
 				t.Fatalf("EncodeWithTexConfig: %v", err)
 			}
@@ -77,9 +87,11 @@ func TestEncodeWithTexConfigFormats(t *testing.T) {
 			if err != nil {
 				t.Fatalf("DecodePAA: %v", err)
 			}
+
 			if decoded.Type != tt.want {
 				t.Fatalf("PAA type = %v, want %v", decoded.Type, tt.want)
 			}
+
 			if _, err := decoded.MipMaps[0].Image(); err != nil {
 				t.Fatalf("decode first mip: %v", err)
 			}
@@ -103,20 +115,25 @@ func TestAutoReduceIfNeededMatchesFullMipChain(t *testing.T) {
 			for i := range img.Pix {
 				img.Pix[i] = byte(i*37 + 11)
 			}
+
 			autoReduce := true
 			hint := texconfig.TextureHint{AutoReduce: &autoReduce, LimitSize: tt.limit}
 			got := autoReduceIfNeeded(img, hint, texconfig.TexConvertConfig{})
 
 			var want image.Image = img
+
 			for _, mip := range bcn.GenerateMipmaps(img, false) {
 				if mip.Bounds().Dx() <= tt.limit && mip.Bounds().Dy() <= tt.limit {
 					want = mip
+
 					break
 				}
 			}
+
 			if got.Bounds() != want.Bounds() {
 				t.Fatalf("reduced bounds = %v, want %v", got.Bounds(), want.Bounds())
 			}
+
 			if !bytes.Equal(got.(*image.NRGBA).Pix, want.(*image.NRGBA).Pix) {
 				t.Fatal("reduced pixels differ from the matching full-chain mip")
 			}
@@ -128,6 +145,7 @@ func TestAutoReduceIfNeededNoOpCases(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 16, 8))
 	autoReduce := true
 	noAutoReduce := false
+
 	for _, tt := range []struct {
 		name string
 		hint texconfig.TextureHint
@@ -165,12 +183,14 @@ func TestAutoReduceIfNeededNoOpCases(t *testing.T) {
 
 func TestAutoReduceIfNeededPreservesSRGBSelection(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+
 	for y := range 8 {
 		for x := range 8 {
 			v := uint8(0)
 			if (x+y)%2 != 0 {
 				v = 255
 			}
+
 			o := img.PixOffset(x, y)
 			img.Pix[o+0], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = v, v, v, 255
 		}
@@ -184,6 +204,7 @@ func TestAutoReduceIfNeededPreservesSRGBSelection(t *testing.T) {
 	}
 	got := autoReduceIfNeeded(img, hint, texconfig.TexConvertConfig{UseSRGBFromDynRange: true})
 	want := bcn.GenerateMipmapsN(img, 2, true)[1]
+
 	if !bytes.Equal(got.(*image.NRGBA).Pix, want.Pix) {
 		t.Fatal("sRGB-reduced pixels differ from the expected mip")
 	}

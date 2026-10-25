@@ -97,6 +97,7 @@ func (c TexConvertConfig) Clone() TexConvertConfig {
 		Hints:                    make([]TextureHint, len(c.Hints)),
 	}
 	copy(out.Hints, c.Hints)
+
 	for i := range out.Hints {
 		out.Hints[i].EnableDXT = cloneBool(c.Hints[i].EnableDXT)
 		out.Hints[i].DynRange = cloneBool(c.Hints[i].DynRange)
@@ -115,5 +116,6 @@ func cloneBool(value *bool) *bool {
 	}
 
 	cloned := *value
+
 	return &cloned
 }

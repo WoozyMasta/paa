@@ -17,6 +17,7 @@ func decodePixelFormat(format PaxType, rawData []byte, width, height int, img *i
 	if err := validateMipDimensions(format, width, height); err != nil {
 		return err
 	}
+
 	if err := checkMipBudget(width, height); err != nil {
 		return err
 	}
@@ -25,6 +26,7 @@ func decodePixelFormat(format PaxType, rawData []byte, width, height int, img *i
 	if expected < 0 {
 		return ErrUnsupportedPixelFmt
 	}
+
 	if len(rawData) != expected {
 		return fmt.Errorf("%w: pixel payload %d, want %d", ErrInsufficientData, len(rawData), expected)
 	}
@@ -45,13 +47,15 @@ func decodePixelFormat(format PaxType, rawData []byte, width, height int, img *i
 		for i := range totalPixels {
 			p := binary.LittleEndian.Uint16(rawData[i*2:])
 			a := uint8(0)
+
 			if (p & 0x8000) != 0 {
 				a = 255
 			}
+
 			// 5-bit channels, masked so value fits in uint8
-			r := uint8((p>>10)&0x1F) << 3 //nolint:gosec // G115
-			g := uint8((p>>5)&0x1F) << 3  //nolint:gosec // G115
-			b := uint8(p&0x1F) << 3       //nolint:gosec // G115
+			r := uint8((p>>10)&0x1F) << 3
+			g := uint8((p>>5)&0x1F) << 3
+			b := uint8(p&0x1F) << 3
 
 			off := i * 4
 			img.Pix[off+0] = r
@@ -64,10 +68,10 @@ func decodePixelFormat(format PaxType, rawData []byte, width, height int, img *i
 		for i := range totalPixels {
 			p := binary.LittleEndian.Uint16(rawData[i*2:])
 			// 4-bit channels, masked so value fits in uint8
-			img.Pix[i*4+0] = uint8((p & 0x0F) << 4)         //nolint:gosec // G115
-			img.Pix[i*4+1] = uint8(((p >> 4) & 0x0F) << 4)  //nolint:gosec // G115
-			img.Pix[i*4+2] = uint8(((p >> 8) & 0x0F) << 4)  //nolint:gosec // G115
-			img.Pix[i*4+3] = uint8(((p >> 12) & 0x0F) << 4) //nolint:gosec // G115
+			img.Pix[i*4+0] = uint8((p & 0x0F) << 4)
+			img.Pix[i*4+1] = uint8(((p >> 4) & 0x0F) << 4)
+			img.Pix[i*4+2] = uint8(((p >> 8) & 0x0F) << 4)
+			img.Pix[i*4+3] = uint8(((p >> 12) & 0x0F) << 4)
 		}
 
 	case PaxGRAYA:
