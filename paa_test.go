@@ -77,8 +77,8 @@ func TestRoundTrip(t *testing.T) {
 	for y := range 8 {
 		for x := range 8 {
 			img.SetNRGBA(x, y, color.NRGBA{
-				R: uint8(x * 32),
-				G: uint8(y * 32),
+				R: uint8(x * 32), //nolint:gosec // G115: 8-pixel fixture bounds channel to 0..224.
+				G: uint8(y * 32), //nolint:gosec // G115: 8-pixel fixture bounds channel to 0..224.
 				B: 128,
 				A: 255,
 			})
@@ -308,11 +308,15 @@ func TestToDDSAndKTXSharePayloads(t *testing.T) {
 	for _, size := range []int{8, 4} {
 		data := make([]byte, expectedMipSize(PaxDXT5, size, size))
 		for i := range data {
+			//nolint:gosec // G115: fixture bytes intentionally wrap to uint8.
 			data[i] = byte(i*17 + size)
 		}
 
 		p.MipMaps = append(p.MipMaps, &MipMap{
-			Type: PaxDXT5, Width: uint16(size), Height: uint16(size), Data: data,
+			Type:   PaxDXT5,
+			Width:  uint16(size), //nolint:gosec // G115: fixture size is 4 or 8.
+			Height: uint16(size), //nolint:gosec // G115: fixture size is 4 or 8.
+			Data:   data,
 		})
 	}
 
@@ -872,6 +876,7 @@ func TestLZSSChecksumSigned(t *testing.T) {
 	var sum int32
 
 	for _, b := range raw {
+		//nolint:gosec // G115: interpret each checksum byte as its signed 8-bit value.
 		sum += int32(int8(b))
 	}
 

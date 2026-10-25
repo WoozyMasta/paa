@@ -6,6 +6,7 @@ package paa
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
@@ -105,7 +106,7 @@ func TestExportSRGBSamples(t *testing.T) {
 		t.Fatalf("clean %s: %v", outDir, err)
 	}
 
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
+	if err := os.MkdirAll(outDir, 0o750); err != nil {
 		t.Fatalf("mkdir %s: %v", outDir, err)
 	}
 
@@ -123,16 +124,25 @@ func TestExportSRGBSamples(t *testing.T) {
 			}
 
 			encErr := EncodeWithFallback(out, orig, outName, "")
-			out.Close()
+			if closeErr := out.Close(); closeErr != nil {
+				encErr = errors.Join(encErr, closeErr)
+			}
 
 			if encErr != nil {
-				os.Remove(outPath)
+				if err := os.Remove(outPath); err != nil && !os.IsNotExist(err) {
+					t.Errorf("remove %s: %v", outPath, err)
+				}
+
 				t.Logf("skip %s%s: %v", base, suffix, encErr)
 
 				continue
 			}
 
-			info, _ := os.Stat(outPath)
+			info, err := os.Stat(outPath)
+			if err != nil {
+				t.Fatalf("stat %s: %v", outPath, err)
+			}
+
 			t.Logf("wrote %s (%d B)", outPath, info.Size())
 		}
 	}
@@ -160,7 +170,12 @@ func mustDecodeImage(t *testing.T, path string) image.Image {
 	if err != nil {
 		t.Fatalf("open %s: %v", path, err)
 	}
-	defer f.Close()
+
+	defer func() {
+		if err := f.Close(); err != nil {
+			t.Errorf("close %s: %v", path, err)
+		}
+	}()
 
 	img, _, err := image.Decode(f)
 	if err != nil {

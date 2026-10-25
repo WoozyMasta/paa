@@ -87,9 +87,9 @@ func TestDecoderReuseRejectsTrailingLZSSInput(t *testing.T) {
 
 	data = append(data, 0xA5)
 	stored++
-	data[off+4] = byte(stored)
-	data[off+5] = byte(stored >> 8)
-	data[off+6] = byte(stored >> 16)
+	data[off+4] = byte(stored)       //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
+	data[off+5] = byte(stored >> 8)  //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
+	data[off+6] = byte(stored >> 16) //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
 
 	dec := NewDecoder()
 	if _, err := dec.Decode(

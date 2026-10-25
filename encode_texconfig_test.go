@@ -113,6 +113,7 @@ func TestAutoReduceIfNeededMatchesFullMipChain(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			img := image.NewNRGBA(image.Rect(0, 0, tt.width, tt.height))
 			for i := range img.Pix {
+				//nolint:gosec // G115: deterministic pattern intentionally wraps to uint8.
 				img.Pix[i] = byte(i*37 + 11)
 			}
 

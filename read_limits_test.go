@@ -118,6 +118,7 @@ func TestReadFirstMipTags(t *testing.T) {
 
 		var size [4]byte
 
+		//nolint:gosec // G115: fixture payload is bounded.
 		binary.LittleEndian.PutUint32(size[:], uint32(len(payload)))
 		data.Write(size[:])
 		data.Write(payload)
@@ -261,6 +262,7 @@ func paaWithSFFO(payload []byte) []byte {
 
 	var size [4]byte
 
+	//nolint:gosec // G115: fixture payload is bounded.
 	binary.LittleEndian.PutUint32(size[:], uint32(len(payload)))
 	out.Write(size[:])
 	out.Write(payload)

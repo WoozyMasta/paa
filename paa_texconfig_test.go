@@ -242,11 +242,13 @@ func genMaskPalette() image.Image {
 }
 
 func genMCONoise() image.Image {
+	//nolint:gosec // G404: randomness only generates test noise.
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 
 	for y := range testImgSize {
 		for x := range testImgSize {
+			//nolint:gosec // G115: Intn(256) constrains the result to the uint8 range.
 			v := uint8(rng.Intn(256))
 			img.SetNRGBA(x, y, color.NRGBA{R: v, G: v, B: v, A: 255})
 		}
@@ -288,9 +290,9 @@ func genColoredDetail() image.Image {
 	for y := range testImgSize {
 		for x := range testImgSize {
 			c := img.NRGBAAt(x, y)
-			c.R = uint8((int(c.R) + 128) / 2)
-			c.G = uint8((int(c.G) + 128) / 2)
-			c.B = uint8((int(c.B) + 128) / 2)
+			c.R = uint8((int(c.R) + 128) / 2) //nolint:gosec // G115: result is bounded to 191.
+			c.G = uint8((int(c.G) + 128) / 2) //nolint:gosec // G115: result is bounded to 191.
+			c.B = uint8((int(c.B) + 128) / 2) //nolint:gosec // G115: result is bounded to 191.
 			c.A = 255
 			img.SetNRGBA(x, y, c)
 		}
@@ -429,6 +431,7 @@ func genNormalSpec() image.Image {
 
 func genNormalBase(alphaGradient, addNoise bool) image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
+	//nolint:gosec // G404: deterministic test noise only.
 	rng := rand.New(rand.NewSource(1))
 
 	for y := range testImgSize {
@@ -478,6 +481,7 @@ func genNormalBase(alphaGradient, addNoise bool) image.Image {
 				if x >= testImgSize/2 && y < testImgSize/2 {
 					fx := float64(x-testImgSize/2) / float64(testImgSize/2-1)
 					fy := float64((testImgSize/2-1)-y) / float64(testImgSize/2-1)
+					// #nosec G115 -- clamp bounds the result to uint8.
 					a = uint8(clamp(int((fx+fy)*0.5*255), 0, 255))
 				}
 			}

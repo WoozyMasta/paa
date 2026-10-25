@@ -257,7 +257,7 @@ func benchReuseSetup(b *testing.B) {
 				R: uint8(x),
 				G: uint8(y),
 				B: uint8(x + y),
-				A: uint8(x ^ y),
+				A: uint8(x ^ y), //nolint:gosec // G115: benchmark pattern truncates coordinates to one byte.
 			})
 		}
 	}

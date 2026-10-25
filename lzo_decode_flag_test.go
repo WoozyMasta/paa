@@ -18,9 +18,9 @@ func dxtMipFixture(width, height uint16, payload []byte) []byte {
 	binary.LittleEndian.PutUint16(data[0:2], width)
 	binary.LittleEndian.PutUint16(data[2:4], height)
 
-	data[4] = byte(len(payload))
-	data[5] = byte(len(payload) >> 8)
-	data[6] = byte(len(payload) >> 16)
+	data[4] = byte(len(payload))       //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
+	data[5] = byte(len(payload) >> 8)  //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
+	data[6] = byte(len(payload) >> 16) //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
 	copy(data[7:], payload)
 
 	return data

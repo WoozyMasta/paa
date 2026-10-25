@@ -147,6 +147,7 @@ func blendToValue(v byte, target byte, factor float64) byte {
 
 // alphaNoise generates a noise value for the alpha channel.
 func alphaNoise(x, y, level, strength int) int {
+	//nolint:gosec // G115: coordinates fit uint32; hash arithmetic wraps by design.
 	n := uint32(x)*1103515245 + uint32(y)*12345 + uint32(level)*1013904223
 	n ^= n >> 13
 	n *= 0x85ebca6b
