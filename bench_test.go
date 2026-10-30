@@ -14,10 +14,13 @@ import (
 )
 
 const (
-	benchMainFlowWidth  = 1024
+	// benchMainFlowWidth is the source width for main-flow benchmarks.
+	benchMainFlowWidth = 1024
+	// benchMainFlowHeight is the source height for main-flow benchmarks.
 	benchMainFlowHeight = 1024
 )
 
+// mainFlowBenchFixture holds the shared image and encoded data for benchmarks.
 type mainFlowBenchFixture struct {
 	img        *image.NRGBA
 	encodedPAA []byte
@@ -25,15 +28,22 @@ type mainFlowBenchFixture struct {
 }
 
 var (
-	mainFlowFixture    *mainFlowBenchFixture
+	// mainFlowFixture caches the expensive main-flow benchmark fixture.
+	mainFlowFixture *mainFlowBenchFixture
+	// mainFlowFixtureErr retains any error encountered while building the fixture.
 	mainFlowFixtureErr error
 
-	mainFlowSinkImage           image.Image
-	mainFlowSinkSize            int
-	mainFlowSinkMetadata        *Metadata
+	// mainFlowSinkImage prevents decoded images from being optimized away.
+	mainFlowSinkImage image.Image
+	// mainFlowSinkSize prevents encoded lengths from being optimized away.
+	mainFlowSinkSize int
+	// mainFlowSinkMetadata retains the latest full metadata result.
+	mainFlowSinkMetadata *Metadata
+	// mainFlowSinkMetadataHeaders retains the latest compact metadata result.
 	mainFlowSinkMetadataHeaders *MetadataHeaders
 )
 
+// buildMainFlowBenchFixture creates a representative image and its PAA encoding.
 func buildMainFlowBenchFixture() (*mainFlowBenchFixture, error) {
 	img := image.NewNRGBA(image.Rect(0, 0, benchMainFlowWidth, benchMainFlowHeight))
 	for y := range benchMainFlowHeight {
@@ -69,6 +79,7 @@ func buildMainFlowBenchFixture() (*mainFlowBenchFixture, error) {
 	}, nil
 }
 
+// requireMainFlowBenchFixture builds the shared fixture or stops the benchmark.
 func requireMainFlowBenchFixture(b *testing.B) *mainFlowBenchFixture {
 	b.Helper()
 
@@ -83,6 +94,7 @@ func requireMainFlowBenchFixture(b *testing.B) *mainFlowBenchFixture {
 	return mainFlowFixture
 }
 
+// BenchmarkMainFlowEncode measures encoding a 1024×1024 image as PAA.
 func BenchmarkMainFlowEncode(b *testing.B) {
 	f := requireMainFlowBenchFixture(b)
 
@@ -105,6 +117,7 @@ func BenchmarkMainFlowEncode(b *testing.B) {
 	}
 }
 
+// BenchmarkMainFlowDecode measures decoding the main-flow PAA fixture.
 func BenchmarkMainFlowDecode(b *testing.B) {
 	f := requireMainFlowBenchFixture(b)
 
@@ -122,6 +135,7 @@ func BenchmarkMainFlowDecode(b *testing.B) {
 	}
 }
 
+// BenchmarkMainFlowRoundTrip measures PAA encoding followed by decoding.
 func BenchmarkMainFlowRoundTrip(b *testing.B) {
 	f := requireMainFlowBenchFixture(b)
 
@@ -150,6 +164,7 @@ func BenchmarkMainFlowRoundTrip(b *testing.B) {
 	}
 }
 
+// BenchmarkMainFlowMetadataDecode compares full and header-only metadata paths.
 func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 	f := requireMainFlowBenchFixture(b)
 
@@ -231,13 +246,19 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 	})
 }
 
+// benchReuseSize is the dimension used by reusable encoder and decoder benchmarks.
 const benchReuseSize = 512
 
 var (
-	benchReuseImg     *image.NRGBA
-	benchReuseOpts    *EncodeOptions
-	benchReusePAA     []byte
-	benchReuseSinkN   int
+	// benchReuseImg is the shared source image for reusable encoder benchmarks.
+	benchReuseImg *image.NRGBA
+	// benchReuseOpts holds options shared by reusable encoder benchmarks.
+	benchReuseOpts *EncodeOptions
+	// benchReusePAA is the encoded fixture shared by reusable decoder benchmarks.
+	benchReusePAA []byte
+	// benchReuseSinkN prevents encoded lengths from being optimized away.
+	benchReuseSinkN int
+	// benchReuseSinkImg prevents decoded images from being optimized away.
 	benchReuseSinkImg image.Image
 )
 

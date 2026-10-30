@@ -20,6 +20,7 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
+// parseTagg returns GGAT payloads indexed by their four-byte names.
 func parseTagg(data []byte) map[string][]byte {
 	taggs := make(map[string][]byte)
 	i := 2 // skip PaxType
@@ -43,6 +44,7 @@ func parseTagg(data []byte) map[string][]byte {
 	return taggs
 }
 
+// firstMipOffset reads the first nonzero mip offset from an SFFO payload.
 func firstMipOffset(taggs map[string][]byte) int {
 	sffo, ok := taggs["SFFO"]
 	if !ok || len(sffo) < 4 {
@@ -52,6 +54,7 @@ func firstMipOffset(taggs map[string][]byte) int {
 	return int(uint32(sffo[0]) | uint32(sffo[1])<<8 | uint32(sffo[2])<<16 | uint32(sffo[3])<<24)
 }
 
+// countNonZeroOffsets counts populated entries in an SFFO payload.
 func countNonZeroOffsets(taggs map[string][]byte) int {
 	sffo, ok := taggs["SFFO"]
 	if !ok {
@@ -70,6 +73,7 @@ func countNonZeroOffsets(taggs map[string][]byte) int {
 	return count
 }
 
+// TestRoundTrip checks that an encoded texture can be decoded with its dimensions intact.
 func TestRoundTrip(t *testing.T) {
 	// Create a small RGBA image (8x8), encode to PAA, decode back, check dimensions.
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
@@ -101,6 +105,7 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+// TestDecodeConfig reads the dimensions and color model from a PAA header.
 func TestDecodeConfig(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
 	for i := range img.Pix {
@@ -123,6 +128,7 @@ func TestDecodeConfig(t *testing.T) {
 	}
 }
 
+// TestDecodeAndConfigUseFirstMipOnly checks both APIs ignore later mip payloads.
 func TestDecodeAndConfigUseFirstMipOnly(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 64, 64))
 
@@ -183,6 +189,7 @@ func TestDecodeAndConfigUseFirstMipOnly(t *testing.T) {
 	}
 }
 
+// TestToDDSPreservesMipmaps checks direct DDS conversion retains every mip payload.
 func TestToDDSPreservesMipmaps(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
 
@@ -232,6 +239,7 @@ func TestToDDSPreservesMipmaps(t *testing.T) {
 	}
 }
 
+// TestToKTXPreservesMipmaps checks direct KTX conversion retains every mip payload.
 func TestToKTXPreservesMipmaps(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
 
@@ -369,6 +377,7 @@ func TestToDDSAndKTXSharePayloads(t *testing.T) {
 	}
 }
 
+// TestToDDSAndKTXRejectNilMipmaps checks both exporters reject missing mip records.
 func TestToDDSAndKTXRejectNilMipmaps(t *testing.T) {
 	valid := &MipMap{Type: PaxDXT1, Width: 4, Height: 4, Data: make([]byte, 8)}
 	tests := []struct {
@@ -392,6 +401,7 @@ func TestToDDSAndKTXRejectNilMipmaps(t *testing.T) {
 	}
 }
 
+// TestToDDSAndKTXPreserveUncompressedMipmaps checks raw payloads survive container conversion.
 func TestToDDSAndKTXPreserveUncompressedMipmaps(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
 
@@ -471,6 +481,7 @@ func TestToDDSAndKTXPreserveUncompressedMipmaps(t *testing.T) {
 	}
 }
 
+// assertExportedMipmaps compares exported format, dimensions, and mip payloads.
 func assertExportedMipmaps(
 	t *testing.T,
 	gotFormat bcn.Format,
@@ -499,6 +510,7 @@ func assertExportedMipmaps(
 	}
 }
 
+// TestDecodePAA_InvalidMagic rejects streams without a recognized PAA type.
 func TestDecodePAA_InvalidMagic(t *testing.T) {
 	_, err := DecodePAA(bytes.NewReader([]byte{0, 0}))
 	if err == nil {
@@ -510,6 +522,7 @@ func TestDecodePAA_InvalidMagic(t *testing.T) {
 	}
 }
 
+// TestDecodePAA_NoSeeker checks decoding buffers a non-seekable reader when needed.
 func TestDecodePAA_NoSeeker(t *testing.T) {
 	// Reader that doesn't implement Seeker: DecodePAA should ReadAll and use bytes.Reader.
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
@@ -536,6 +549,7 @@ func TestDecodePAA_NoSeeker(t *testing.T) {
 	}
 }
 
+// TestNohqTagsBGRAAndCXAM checks normal-map tags and color metadata emitted by encoding.
 func TestNohqTagsBGRAAndCXAM(t *testing.T) {
 	// Build a deterministic normal-like image.
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
@@ -592,6 +606,7 @@ func TestNohqTagsBGRAAndCXAM(t *testing.T) {
 	}
 }
 
+// TestMipChainDefaults checks the default mip count and minimum dimensions.
 func TestMipChainDefaults(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 64, 64))
 	for i := range img.Pix {
@@ -620,6 +635,7 @@ func TestMipChainDefaults(t *testing.T) {
 	}
 }
 
+// TestEncodeWithOptionsAndMetadataHeadersParity compares emitted and parsed metadata headers.
 func TestEncodeWithOptionsAndMetadataHeadersParity(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
 
@@ -700,6 +716,7 @@ func TestEncodeWithOptionsAndMetadataHeadersParity(t *testing.T) {
 	}
 }
 
+// TestPerMipLZOFlag checks LZO compression flags are written for individual mips.
 func TestPerMipLZOFlag(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 64, 64))
 	for i := range img.Pix {
@@ -728,6 +745,7 @@ func TestPerMipLZOFlag(t *testing.T) {
 	}
 }
 
+// TestDecodeMasksLZOWidthBit checks the compression flag is removed from mip dimensions.
 func TestDecodeMasksLZOWidthBit(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 16, 16))
 	for i := range img.Pix {
@@ -764,6 +782,7 @@ func TestDecodeMasksLZOWidthBit(t *testing.T) {
 	}
 }
 
+// TestRoundTripHeadersFromPAAFiles compares metadata after encoding fixture textures.
 func TestRoundTripHeadersFromPAAFiles(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping fixture round-trip headers test in short mode")
@@ -840,6 +859,7 @@ func TestRoundTripHeadersFromPAAFiles(t *testing.T) {
 	}
 }
 
+// TestLZSSChecksumSigned verifies the checksum uses signed byte values.
 func TestLZSSChecksumSigned(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
 	for i := range img.Pix {
@@ -885,6 +905,7 @@ func TestLZSSChecksumSigned(t *testing.T) {
 	}
 }
 
+// TestSFFOOffsetsMonotonic checks encoded mip offsets increase through the chain.
 func TestSFFOOffsetsMonotonic(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 32, 32))
 
@@ -909,6 +930,7 @@ func TestSFFOOffsetsMonotonic(t *testing.T) {
 	assertSFFOOffsets(t, buf.Bytes(), taggs)
 }
 
+// TestNonDXTMipChain checks mip generation for an uncompressed PAA format.
 func TestNonDXTMipChain(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
 	for i := range img.Pix {
@@ -933,6 +955,7 @@ func TestNonDXTMipChain(t *testing.T) {
 	}
 }
 
+// assertSFFOOffsets compares stored mip offsets with the expected sequence.
 func assertSFFOOffsets(t *testing.T, data []byte, taggs map[string][]byte) {
 	t.Helper()
 
@@ -961,6 +984,7 @@ func assertSFFOOffsets(t *testing.T, data []byte, taggs map[string][]byte) {
 	}
 }
 
+// firstMipPayload extracts the first mip payload and its dimensions and compression flag.
 func firstMipPayload(data []byte) (payload []byte, w, h int, lzo bool, err error) {
 	taggs := parseTagg(data)
 	off := firstMipOffset(taggs)
@@ -983,6 +1007,7 @@ func firstMipPayload(data []byte) (payload []byte, w, h int, lzo bool, err error
 	return data[off+7 : off+7+size], w, h, lzo, nil
 }
 
+// ptrBool returns a pointer to a bool for optional encoder settings.
 func ptrBool(v bool) *bool {
 	return &v
 }

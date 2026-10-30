@@ -12,6 +12,7 @@ import (
 	"testing"
 )
 
+// TestReadAllLimited checks input reads stop at the configured byte limit.
 func TestReadAllLimited(t *testing.T) {
 	data, err := readAllLimited(bytes.NewReader([]byte("1234")), 4)
 	if err != nil {
@@ -28,6 +29,7 @@ func TestReadAllLimited(t *testing.T) {
 	}
 }
 
+// TestEnsureSeekerRejectsOversizedInput rejects readers beyond the stream budget.
 func TestEnsureSeekerRejectsOversizedInput(t *testing.T) {
 	_, _, err := ensureSeeker(&sizedReadSeeker{size: maxPAAInputBytes + 1})
 	if !errors.Is(err, ErrInputTooLarge) {
@@ -35,6 +37,7 @@ func TestEnsureSeekerRejectsOversizedInput(t *testing.T) {
 	}
 }
 
+// TestDecodeRejectsOversizedGGATTag checks tag payload limits across decode paths.
 func TestDecodeRejectsOversizedGGATTag(t *testing.T) {
 	data := paaWithGGATs([]ggatEntry{{name: "LARG", size: maxGGATTagBytes + 1}})
 
@@ -78,6 +81,7 @@ func TestDecodeRejectsOversizedGGATTag(t *testing.T) {
 	}
 }
 
+// TestDecodeRejectsTooManyGGATTags checks the maximum tag count.
 func TestDecodeRejectsTooManyGGATTags(t *testing.T) {
 	tags := make([]ggatEntry, maxGGATTags+1)
 	for i := range tags {
@@ -90,6 +94,7 @@ func TestDecodeRejectsTooManyGGATTags(t *testing.T) {
 	}
 }
 
+// TestReadMipMapWithLimitRejectsBeforePayloadAllocation checks early size validation.
 func TestReadMipMapWithLimitRejectsBeforePayloadAllocation(t *testing.T) {
 	var data [7]byte
 
@@ -104,6 +109,7 @@ func TestReadMipMapWithLimitRejectsBeforePayloadAllocation(t *testing.T) {
 	}
 }
 
+// TestReadFirstMipTags checks the optimized first-mip tag parser.
 func TestReadFirstMipTags(t *testing.T) {
 	var sffo [64]byte
 
@@ -200,20 +206,24 @@ func TestSFFOParsersEnforceCanonicalSize(t *testing.T) {
 	}
 }
 
+// ggatEntry describes a GGAT tag header for synthetic PAA streams.
 type ggatEntry struct {
 	name string
 	size uint32
 }
 
+// sizedReadSeeker simulates a reader with a logical size without allocating its contents.
 type sizedReadSeeker struct {
 	pos  int64
 	size int64
 }
 
+// Read returns zero-filled bytes up to the reader's logical end.
 func (r *sizedReadSeeker) Read([]byte) (int, error) {
 	return 0, io.EOF
 }
 
+// Seek updates the logical offset while enforcing the supported seek origins.
 func (r *sizedReadSeeker) Seek(offset int64, whence int) (int64, error) {
 	switch whence {
 	case io.SeekStart:
@@ -232,6 +242,7 @@ func (r *sizedReadSeeker) Seek(offset int64, whence int) (int64, error) {
 	return r.pos, nil
 }
 
+// paaWithGGATs builds a PAA header from GGAT tag names and declared sizes.
 func paaWithGGATs(tags []ggatEntry) []byte {
 	var out bytes.Buffer
 

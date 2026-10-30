@@ -15,6 +15,7 @@ import (
 	"testing"
 )
 
+// TestDecodeMetadata_ParityWithDecodePAA_Fixtures compares metadata paths with full decoding.
 func TestDecodeMetadata_ParityWithDecodePAA_Fixtures(t *testing.T) {
 	t.Parallel()
 
@@ -170,6 +171,7 @@ func TestDecodeMetadata_ParityWithDecodePAA_Fixtures(t *testing.T) {
 	}
 }
 
+// TestDecodeMetadataBytesHelpers checks reader and byte-slice metadata helpers agree.
 func TestDecodeMetadataBytesHelpers(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
 

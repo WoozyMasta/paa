@@ -243,6 +243,7 @@ const (
 	ErrorMetricsNormalMap                     // Normal map error metrics (custom).
 )
 
+// String returns the canonical name of the error metric.
 func (m ErrorMetrics) String() string {
 	switch m {
 	case ErrorMetricsDefault:

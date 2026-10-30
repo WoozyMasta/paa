@@ -16,6 +16,7 @@ import (
 	"github.com/woozymasta/paa"
 )
 
+// init registers PAA magic values with the standard image package.
 func init() {
 	image.RegisterFormat("paa_dxt1", "\x01\xff", paa.Decode, paa.DecodeConfig)
 	image.RegisterFormat("paa_dxt2", "\x02\xff", paa.Decode, paa.DecodeConfig)

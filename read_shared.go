@@ -46,6 +46,7 @@ func ensureSeeker(r io.Reader) (io.Reader, io.Seeker, error) {
 	return br, br, nil
 }
 
+// readAllLimited reads at most limit bytes and rejects streams that exceed it.
 func readAllLimited(r io.Reader, limit int64) ([]byte, error) {
 	data, err := io.ReadAll(io.LimitReader(r, limit+1))
 	if err != nil {

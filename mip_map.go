@@ -252,6 +252,7 @@ func (m *MipMap) ImageWithOptions(opts *DecodeOptions) (image.Image, error) {
 	return img, nil
 }
 
+// paxToBcnFormat maps PAA pixel types to the corresponding BCn format.
 func paxToBcnFormat(p PaxType) bcn.Format {
 	switch p {
 	case PaxDXT1:

@@ -17,6 +17,7 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
+// TestTexConfigHeadersFromPNG checks TexConfig encoding against source image fixtures.
 func TestTexConfigHeadersFromPNG(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping texconfig header fixture test in short mode")
@@ -114,11 +115,13 @@ func TestTexConfigHeadersFromPNG(t *testing.T) {
 	}
 }
 
+// testCase pairs a texture filename with an image generator for TexConfig coverage.
 type testCase struct {
 	name string
 	gen  func() image.Image
 }
 
+// makeTestCases lists texture suffixes and representative source images.
 func makeTestCases() []testCase {
 	return []testCase{
 		{name: "test_co.paa", gen: genColor},
@@ -170,8 +173,10 @@ func makeTestCases() []testCase {
 	}
 }
 
+// testImgSize is the width and height of generated texture fixtures.
 const testImgSize = 64
 
+// genColor creates an opaque color gradient with a checker variation.
 func genColor() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -191,6 +196,7 @@ func genColor() image.Image {
 	return img
 }
 
+// genColorAlpha adds a diagonal alpha gradient to the color fixture.
 func genColorAlpha() image.Image {
 	img := genColor().(*image.NRGBA)
 
@@ -206,6 +212,7 @@ func genColorAlpha() image.Image {
 	return img
 }
 
+// genAlphaOnly creates a neutral image with a horizontal alpha gradient.
 func genAlphaOnly() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -218,6 +225,7 @@ func genAlphaOnly() image.Image {
 	return img
 }
 
+// genMaskPalette creates an opaque image from a small set of channel colors.
 func genMaskPalette() image.Image {
 	palette := []color.NRGBA{
 		{R: 255, G: 0, B: 0, A: 255},
@@ -241,6 +249,7 @@ func genMaskPalette() image.Image {
 	return img
 }
 
+// genMCONoise creates a grayscale noise texture for macro-map encoding.
 func genMCONoise() image.Image {
 	//nolint:gosec // G404: randomness only generates test noise.
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
@@ -257,6 +266,7 @@ func genMCONoise() image.Image {
 	return img
 }
 
+// genMacro adds a horizontal alpha gradient to the color fixture.
 func genMacro() image.Image {
 	img := genColor().(*image.NRGBA)
 
@@ -272,6 +282,7 @@ func genMacro() image.Image {
 	return img
 }
 
+// genDetail creates a neutral detail map with patterned alpha.
 func genDetail() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -284,6 +295,7 @@ func genDetail() image.Image {
 	return img
 }
 
+// genColoredDetail blends the color fixture toward a neutral midtone.
 func genColoredDetail() image.Image {
 	img := genColor().(*image.NRGBA)
 
@@ -301,6 +313,7 @@ func genColoredDetail() image.Image {
 	return img
 }
 
+// genDTSMDI adds a horizontal red-channel gradient to the specular fixture.
 func genDTSMDI() image.Image {
 	img := genSpecular().(*image.NRGBA)
 
@@ -315,6 +328,7 @@ func genDTSMDI() image.Image {
 	return img
 }
 
+// genSpecular creates an opaque RGB gradient for specular-map tests.
 func genSpecular() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -329,6 +343,7 @@ func genSpecular() image.Image {
 	return img
 }
 
+// genAS creates an image with a horizontal green-channel ramp.
 func genAS() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -341,6 +356,7 @@ func genAS() image.Image {
 	return img
 }
 
+// genADS creates independent green and blue channel ramps.
 func genADS() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -354,10 +370,12 @@ func genADS() image.Image {
 	return img
 }
 
+// genADSHQ uses the ADS fixture channels for high-quality ADSH tests.
 func genADSHQ() image.Image {
 	return genADS()
 }
 
+// genPR creates a three-channel gradient with derived alpha.
 func genPR() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -373,6 +391,7 @@ func genPR() image.Image {
 	return img
 }
 
+// genSky creates an opaque vertical sky-color gradient.
 func genSky() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -388,6 +407,7 @@ func genSky() image.Image {
 	return img
 }
 
+// genThermal creates a channel gradient with derived alpha for thermal tests.
 func genThermal() image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	for y := range testImgSize {
@@ -403,18 +423,22 @@ func genThermal() image.Image {
 	return img
 }
 
+// genNormal creates a flat normal-map fixture.
 func genNormal() image.Image {
 	return genNormalBase(false, false)
 }
 
+// genNormalParallax adds a gradient alpha channel to a normal-map fixture.
 func genNormalParallax() image.Image {
 	return genNormalBase(true, false)
 }
 
+// genNormalNoise perturbs a normal-map fixture with deterministic noise.
 func genNormalNoise() image.Image {
 	return genNormalBase(false, true)
 }
 
+// genNormalSpec adds a horizontal alpha gradient to a normal-map fixture.
 func genNormalSpec() image.Image {
 	img := genNormal().(*image.NRGBA)
 
@@ -429,6 +453,7 @@ func genNormalSpec() image.Image {
 	return img
 }
 
+// genNormalBase creates the shared normal-map fixture with optional alpha and noise.
 func genNormalBase(alphaGradient, addNoise bool) image.Image {
 	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
 	//nolint:gosec // G404: deterministic test noise only.
@@ -493,6 +518,7 @@ func genNormalBase(alphaGradient, addNoise bool) image.Image {
 	return img
 }
 
+// clamp limits v to the inclusive interval from lo to hi.
 func clamp(v, lo, hi int) int {
 	if v < lo {
 		return lo

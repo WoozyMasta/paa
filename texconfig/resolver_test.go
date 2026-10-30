@@ -6,6 +6,7 @@ package texconfig
 
 import "testing"
 
+// TestResolveTexConvertPathSeparators matches asset names from either path convention.
 func TestResolveTexConvertPathSeparators(t *testing.T) {
 	cfg := TexConvertConfig{Hints: []TextureHint{{ClassName: "NormalMap", Pattern: "*_nohq.paa"}}}
 	paths := []string{

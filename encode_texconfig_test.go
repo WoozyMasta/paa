@@ -15,6 +15,7 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
+// TestEncodeWithTexConfigFormats checks format selection and unsupported formats.
 func TestEncodeWithTexConfigFormats(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -99,6 +100,7 @@ func TestEncodeWithTexConfigFormats(t *testing.T) {
 	}
 }
 
+// TestAutoReduceIfNeededMatchesFullMipChain compares selected pixels with full generation.
 func TestAutoReduceIfNeededMatchesFullMipChain(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
@@ -142,6 +144,7 @@ func TestAutoReduceIfNeededMatchesFullMipChain(t *testing.T) {
 	}
 }
 
+// TestAutoReduceIfNeededNoOpCases preserves the original image when reduction is disabled.
 func TestAutoReduceIfNeededNoOpCases(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 16, 8))
 	autoReduce := true
@@ -182,6 +185,7 @@ func TestAutoReduceIfNeededNoOpCases(t *testing.T) {
 	}
 }
 
+// TestAutoReduceIfNeededPreservesSRGBSelection uses the configured downscale mode.
 func TestAutoReduceIfNeededPreservesSRGBSelection(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
 
@@ -211,6 +215,7 @@ func TestAutoReduceIfNeededPreservesSRGBSelection(t *testing.T) {
 	}
 }
 
+// TestScanAlphaNRGBAFastPathMatchesImageInterface checks both alpha scan paths agree.
 func TestScanAlphaNRGBAFastPathMatchesImageInterface(t *testing.T) {
 	base := image.NewNRGBA(image.Rect(3, 5, 11, 12))
 	img := base.SubImage(image.Rect(5, 6, 10, 11)).(*image.NRGBA)

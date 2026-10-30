@@ -6,10 +6,12 @@ package texconfig
 
 import "testing"
 
+// cloneTestBoolPointer returns a pointer to an independent bool value.
 func cloneTestBoolPointer(value bool) *bool {
 	return &value
 }
 
+// TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints checks complete deep cloning.
 func TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints(t *testing.T) {
 	source := TexConvertConfig{
 		ConvertVersion:           7,
@@ -74,6 +76,7 @@ func TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints(t *testing.T) {
 	}
 }
 
+// TestTexConvertConfigClonePreservesNilPointers keeps unset hint flags unset.
 func TestTexConvertConfigClonePreservesNilPointers(t *testing.T) {
 	clone := (TexConvertConfig{Hints: []TextureHint{{}}}).Clone()
 	hint := clone.Hints[0]
@@ -87,6 +90,7 @@ func TestTexConvertConfigClonePreservesNilPointers(t *testing.T) {
 	}
 }
 
+// TestDefaultTexConvertConfigReturnsIndependentClone checks default config isolation.
 func TestDefaultTexConvertConfigReturnsIndependentClone(t *testing.T) {
 	original, err := DefaultTexConvertConfig()
 	if err != nil {

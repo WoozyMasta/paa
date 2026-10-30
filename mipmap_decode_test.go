@@ -10,6 +10,7 @@ import (
 	"testing"
 )
 
+// TestMipMapImageRequiresExactPayloadSize rejects short and oversized mip payloads.
 func TestMipMapImageRequiresExactPayloadSize(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -44,6 +45,7 @@ func TestMipMapImageRequiresExactPayloadSize(t *testing.T) {
 	}
 }
 
+// TestDecodePixelFormatRequiresExactPayloadSize checks non-DXT payload validation.
 func TestDecodePixelFormatRequiresExactPayloadSize(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -74,6 +76,7 @@ func TestDecodePixelFormatRequiresExactPayloadSize(t *testing.T) {
 	}
 }
 
+// TestMipMapImageValidatesReceiverDimensionsAndBudget checks public mip validation.
 func TestMipMapImageValidatesReceiverDimensionsAndBudget(t *testing.T) {
 	var nilMip *MipMap
 

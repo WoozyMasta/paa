@@ -15,6 +15,7 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
+// ExampleEncode shows PAA encoding and standard image decoding.
 func ExampleEncode() {
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
 
@@ -36,6 +37,7 @@ func ExampleEncode() {
 	// decoded texture: 4x4
 }
 
+// ExampleDecodePAA shows reading the complete texture structure.
 func ExampleDecodePAA() {
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
 	noMips := false
@@ -60,6 +62,7 @@ func ExampleDecodePAA() {
 	// 1
 }
 
+// ExampleEncodeWithTexConfig shows filename-based format selection.
 func ExampleEncodeWithTexConfig() {
 	cfg, err := texconfig.DefaultTexConvertConfig()
 	if err != nil {
@@ -81,6 +84,7 @@ func ExampleEncodeWithTexConfig() {
 	// true
 }
 
+// ExampleDecodeToDDS shows converting a PAA stream to DDS metadata and blocks.
 func ExampleDecodeToDDS() {
 	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
 	noMips := false
@@ -105,6 +109,7 @@ func ExampleDecodeToDDS() {
 	// BGRA8 4x4
 }
 
+// ExampleEncoder_Encode shows reusing an encoder for multiple images.
 func ExampleEncoder_Encode() {
 	encoder := paa.NewEncoder()
 
@@ -125,6 +130,7 @@ func ExampleEncoder_Encode() {
 	// true
 }
 
+// ExampleDecodeMetadataHeaders shows reading mip headers without decoding pixels.
 func ExampleDecodeMetadataHeaders() {
 	img := image.NewNRGBA(image.Rect(0, 0, 16, 8))
 

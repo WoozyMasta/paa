@@ -13,6 +13,7 @@ import (
 	"github.com/woozymasta/lzss"
 )
 
+// encodePAA encodes an image for decoder tests and returns an owned byte slice.
 func encodePAA(t *testing.T, img *image.NRGBA, opts *EncodeOptions) []byte {
 	t.Helper()
 
@@ -70,6 +71,7 @@ func TestDecoderMatchesPackage(t *testing.T) {
 	}
 }
 
+// TestDecoderReuseRejectsTrailingLZSSInput rejects unused bytes in compressed mips.
 func TestDecoderReuseRejectsTrailingLZSSInput(t *testing.T) {
 	data := encodePAA(t, encoderTestImage(8, 8, true), &EncodeOptions{
 		Type: PaxARGBA5, GenerateMipmaps: ptrBool(false),
@@ -129,6 +131,7 @@ func TestDecoderReuseStable(t *testing.T) {
 	}
 }
 
+// TestDecoderResetReleasesBuffersAndRemainsUsable checks reset and reuse behavior.
 func TestDecoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	var zero Decoder
 

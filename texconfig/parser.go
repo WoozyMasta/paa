@@ -15,11 +15,15 @@ import (
 type cfgValueKind int // Kind is used to identify the type of the value.
 
 const (
+	// cfgString marks a quoted string value.
 	cfgString cfgValueKind = iota
+	// cfgNumber marks a numeric value.
 	cfgNumber
+	// cfgIdent marks an unquoted identifier value.
 	cfgIdent
 )
 
+// cfgValue stores one parsed TexConvert.cfg value and its original kind.
 type cfgValue struct {
 	Str  string
 	Kind cfgValueKind
@@ -43,6 +47,7 @@ func (v cfgValue) String() string {
 	}
 }
 
+// cfgClass stores a parsed class, its properties, and nested classes.
 type cfgClass struct {
 	Name    string
 	Base    string
@@ -50,6 +55,7 @@ type cfgClass struct {
 	Classes []*cfgClass
 }
 
+// cfgFile stores top-level assignments and classes from one config file.
 type cfgFile struct {
 	Assignments map[string]cfgValue
 	Classes     []*cfgClass

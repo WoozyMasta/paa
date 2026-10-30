@@ -13,6 +13,7 @@ import (
 	"github.com/woozymasta/lzo"
 )
 
+// dxtMipFixture builds a DXT mip record with the requested raw or flagged width.
 func dxtMipFixture(width, height uint16, payload []byte) []byte {
 	data := make([]byte, 7+len(payload))
 	binary.LittleEndian.PutUint16(data[0:2], width)
@@ -26,6 +27,7 @@ func dxtMipFixture(width, height uint16, payload []byte) []byte {
 	return data
 }
 
+// compressMipFixture returns an LZO-compressed payload or fails the test.
 func compressMipFixture(t *testing.T, raw []byte) []byte {
 	t.Helper()
 
@@ -39,6 +41,7 @@ func compressMipFixture(t *testing.T, raw []byte) []byte {
 	return append([]byte(nil), compressed...)
 }
 
+// TestDXTLZOFlagOverridesStoredSize checks that the width flag selects LZO decoding.
 func TestDXTLZOFlagOverridesStoredSize(t *testing.T) {
 	fixture := dxtMipFixture(0x8004, 4, []byte("not-lzo!"))
 
@@ -55,6 +58,7 @@ func TestDXTLZOFlagOverridesStoredSize(t *testing.T) {
 	}
 }
 
+// TestDXTLZORequiresExactDecodedLength rejects LZO output with the wrong block size.
 func TestDXTLZORequiresExactDecodedLength(t *testing.T) {
 	payload := compressMipFixture(t, []byte{1, 2, 3, 4})
 	fixture := dxtMipFixture(0x8004, 4, payload)
@@ -72,6 +76,7 @@ func TestDXTLZORequiresExactDecodedLength(t *testing.T) {
 	}
 }
 
+// TestDXTLZORejectsTrailingInput rejects unused bytes after a valid LZO stream.
 func TestDXTLZORejectsTrailingInput(t *testing.T) {
 	payload := append(compressMipFixture(t, make([]byte, 32)), 0xA5)
 	fixture := dxtMipFixture(0x8008, 8, payload)
@@ -106,6 +111,7 @@ func TestDXTLZORejectsTrailingInput(t *testing.T) {
 	}
 }
 
+// TestDXTUnflaggedWrongPayloadSize rejects malformed raw DXT data.
 func TestDXTUnflaggedWrongPayloadSize(t *testing.T) {
 	fixture := dxtMipFixture(4, 4, []byte{1, 2, 3, 4})
 	if _, err := readMipMapWithLimit(
@@ -121,6 +127,7 @@ func TestDXTUnflaggedWrongPayloadSize(t *testing.T) {
 	}
 }
 
+// TestDXTRawAndFlaggedLZOMipsDecode compares raw and LZO-compressed mip decoding.
 func TestDXTRawAndFlaggedLZOMipsDecode(t *testing.T) {
 	raw := make([]byte, 32)
 	compressed := compressMipFixture(t, raw)

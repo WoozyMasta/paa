@@ -14,22 +14,27 @@ import (
 	"github.com/woozymasta/bcn"
 )
 
+// boundsOnlyImage reports bounds without allocating pixel storage.
 type boundsOnlyImage struct {
 	bounds image.Rectangle
 }
 
+// ColorModel returns the non-premultiplied color model used by the fixture.
 func (img boundsOnlyImage) ColorModel() color.Model {
 	return color.NRGBAModel
 }
 
+// Bounds returns the rectangle configured for the fixture.
 func (img boundsOnlyImage) Bounds() image.Rectangle {
 	return img.bounds
 }
 
+// At returns an opaque placeholder pixel for bounds-only validation tests.
 func (boundsOnlyImage) At(int, int) color.Color {
 	return color.NRGBA{A: 255}
 }
 
+// TestValidateMipDimensions checks format-specific dimension limits.
 func TestValidateMipDimensions(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -53,6 +58,7 @@ func TestValidateMipDimensions(t *testing.T) {
 	}
 }
 
+// TestValidateMipBlocksDXTWidthIgnoresLZOFlag checks width validation before flag encoding.
 func TestValidateMipBlocksDXTWidthIgnoresLZOFlag(t *testing.T) {
 	for _, useLZ := range []bool{false, true} {
 		mips := []mipBlock{{w: 0x8000, h: 1, useLZ: useLZ}}
@@ -62,6 +68,7 @@ func TestValidateMipBlocksDXTWidthIgnoresLZOFlag(t *testing.T) {
 	}
 }
 
+// TestValidateMipPayloadSize checks the 24-bit mip payload length limit.
 func TestValidateMipPayloadSize(t *testing.T) {
 	if err := validateMipPayloadSize(0xffffff); err != nil {
 		t.Fatalf("validateMipPayloadSize(max) error = %v", err)
@@ -72,6 +79,7 @@ func TestValidateMipPayloadSize(t *testing.T) {
 	}
 }
 
+// TestEncodePreflightWritesNoBytesForInvalidDimensions checks validation before output.
 func TestEncodePreflightWritesNoBytesForInvalidDimensions(t *testing.T) {
 	tests := []struct {
 		name string
@@ -99,6 +107,7 @@ func TestEncodePreflightWritesNoBytesForInvalidDimensions(t *testing.T) {
 	}
 }
 
+// TestEncodeFromCompressedBlocksRejectsTooManyMipmapsBeforeWriting checks the SFFO limit.
 func TestEncodeFromCompressedBlocksRejectsTooManyMipmapsBeforeWriting(t *testing.T) {
 	mipmaps := make([][]byte, maxSFFOOffsets+1)
 	for i := range mipmaps {

@@ -13,6 +13,7 @@ import (
 	"github.com/woozymasta/lzo"
 )
 
+// TestEncodeFromContainersRejectsInvalidMipSize checks DDS and KTX preflight validation.
 func TestEncodeFromContainersRejectsInvalidMipSize(t *testing.T) {
 	mipmaps := [][]byte{make([]byte, 32), make([]byte, 7)}
 	tests := []struct {
@@ -52,6 +53,7 @@ func TestEncodeFromContainersRejectsInvalidMipSize(t *testing.T) {
 	}
 }
 
+// TestDirectExportRejectsNonCanonicalMipDimensions rejects invalid PAA mip chains.
 func TestDirectExportRejectsNonCanonicalMipDimensions(t *testing.T) {
 	p := &PAA{
 		Type: PaxDXT1,
@@ -70,6 +72,7 @@ func TestDirectExportRejectsNonCanonicalMipDimensions(t *testing.T) {
 	}
 }
 
+// TestCompressDirectMipPropagatesLZOFailure preserves errors from the compressor.
 func TestCompressDirectMipPropagatesLZOFailure(t *testing.T) {
 	wantErr := errors.New("injected LZO failure")
 	called := false
@@ -100,6 +103,7 @@ func TestCompressDirectMipPropagatesLZOFailure(t *testing.T) {
 	}
 }
 
+// TestDirectDDSKTXRoundTripCanonicalDXTMipChains preserves compressed mip payloads.
 func TestDirectDDSKTXRoundTripCanonicalDXTMipChains(t *testing.T) {
 	tests := []struct {
 		name   string

@@ -14,6 +14,7 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
+// TestSwizzleNormalMapPreservesStraightAlpha checks channel values survive image conversion.
 func TestSwizzleNormalMapPreservesStraightAlpha(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(7, 11, 8, 12))
 	src.SetNRGBA(7, 11, color.NRGBA{R: 128, G: 128, B: 255, A: 255})
@@ -33,6 +34,7 @@ func TestSwizzleNormalMapPreservesStraightAlpha(t *testing.T) {
 	}
 }
 
+// TestNormalMapEncodeDecodeQuality checks the normal-map encode and decode path.
 func TestNormalMapEncodeDecodeQuality(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 8, 8))
 
@@ -66,6 +68,7 @@ func TestNormalMapEncodeDecodeQuality(t *testing.T) {
 	}
 }
 
+// TestApplySwizzlePayloadDistinguishesConstantSelectors checks zero and one selectors.
 func TestApplySwizzlePayloadDistinguishesConstantSelectors(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 1, 1))
 	src.SetNRGBA(0, 0, color.NRGBA{R: 10, G: 20, B: 30, A: 40})
@@ -78,6 +81,7 @@ func TestApplySwizzlePayloadDistinguishesConstantSelectors(t *testing.T) {
 	}
 }
 
+// TestApplyADSHQSwizzleReconstructsChannels checks ADSHQ channel reconstruction.
 func TestApplyADSHQSwizzleReconstructsChannels(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 1, 1))
 	src.SetNRGBA(0, 0, color.NRGBA{R: 0, G: 70, B: 0, A: 30})
@@ -212,6 +216,7 @@ func mustTestSwizzleExpr(t *testing.T, value string) texconfig.SwizzleExpr {
 	return expr
 }
 
+// TestDecodeADSHQFixtureReconstructsOpaqueImage checks decoding a real ADSHQ fixture.
 func TestDecodeADSHQFixtureReconstructsOpaqueImage(t *testing.T) {
 	data, err := os.ReadFile("testdata/test_adshq.paa")
 	if err != nil {

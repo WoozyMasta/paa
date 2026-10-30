@@ -15,6 +15,7 @@ import (
 	"testing"
 )
 
+// TestEncodeDoesNotReadImageConcurrently protects non-concurrent image implementations.
 func TestEncodeDoesNotReadImageConcurrently(t *testing.T) {
 	img := &serializedImage{Image: encoderTestImage(64, 64, true)}
 	noMips := false
@@ -30,12 +31,14 @@ func TestEncodeDoesNotReadImageConcurrently(t *testing.T) {
 	}
 }
 
+// serializedImage detects overlapping calls to its embedded image's At method.
 type serializedImage struct {
 	image.Image
 	mu         sync.Mutex
 	concurrent atomic.Bool
 }
 
+// At serializes pixel reads and records whether the encoder attempted concurrency.
 func (img *serializedImage) At(x, y int) color.Color {
 	if !img.mu.TryLock() {
 		img.concurrent.Store(true)
@@ -51,6 +54,7 @@ func (img *serializedImage) At(x, y int) color.Color {
 	return img.Image.At(x, y)
 }
 
+// TestEncodeDXT3UsesBC2Payload checks the DXT3 block size and decoded mip.
 func TestEncodeDXT3UsesBC2Payload(t *testing.T) {
 	img := encoderTestImage(8, 8, true)
 	noMips := false
@@ -83,6 +87,7 @@ func TestEncodeDXT3UsesBC2Payload(t *testing.T) {
 	}
 }
 
+// TestEncodeRejectsPremultipliedDXT checks DXT2 and DXT4 fail before writing.
 func TestEncodeRejectsPremultipliedDXT(t *testing.T) {
 	img := encoderTestImage(8, 8, true)
 
@@ -109,6 +114,7 @@ func TestEncodeRejectsPremultipliedDXT(t *testing.T) {
 	}
 }
 
+// encoderTestImage creates a deterministic NRGBA image for codec tests.
 func encoderTestImage(w, h int, alpha bool) *image.NRGBA {
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	for y := range h {
@@ -171,6 +177,7 @@ func TestEncoderMatchesPackage(t *testing.T) {
 	}
 }
 
+// TestEncodePixelFormatIntoReusesAndOverwritesBuffer checks reuse and complete output writes.
 func TestEncodePixelFormatIntoReusesAndOverwritesBuffer(t *testing.T) {
 	img := encoderTestImage(4, 3, true)
 	buffer := bytes.Repeat([]byte{0xFF}, 4*3*4)
@@ -229,6 +236,7 @@ func TestEncoderReuseStable(t *testing.T) {
 	}
 }
 
+// TestEncoderResetReleasesBuffersAndRemainsUsable checks reset and subsequent encoding.
 func TestEncoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	var zero Encoder
 

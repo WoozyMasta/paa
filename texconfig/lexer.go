@@ -12,19 +12,26 @@ import (
 type tokenType int // Type is used to identify the type of the token.
 
 const (
+	// tokEOF marks the end of the source text.
 	tokEOF tokenType = iota
+	// tokIdent represents an identifier token.
 	tokIdent
+	// tokNumber represents an integer token.
 	tokNumber
+	// tokString represents a quoted string token.
 	tokString
+	// tokSymbol represents a punctuation token.
 	tokSymbol
 )
 
+// token stores a lexical unit and its source position.
 type token struct {
 	val string    // The value of the token.
 	typ tokenType // The type of the token.
 	pos int       // The position of the token in the source string.
 }
 
+// lexer scans TexConvert.cfg source into tokens.
 type lexer struct {
 	peekTok *token // The next token to peek.
 	src     []rune // The source string to lex.
