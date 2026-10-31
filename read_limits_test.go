@@ -12,6 +12,18 @@ import (
 	"testing"
 )
 
+// ggatEntry describes a GGAT tag header for synthetic PAA streams.
+type ggatEntry struct {
+	name string
+	size uint32
+}
+
+// sizedReadSeeker simulates a reader with a logical size without allocating its contents.
+type sizedReadSeeker struct {
+	pos  int64
+	size int64
+}
+
 // TestReadAllLimited checks input reads stop at the configured byte limit.
 func TestReadAllLimited(t *testing.T) {
 	data, err := readAllLimited(bytes.NewReader([]byte("1234")), 4)
@@ -204,18 +216,6 @@ func TestSFFOParsersEnforceCanonicalSize(t *testing.T) {
 			}
 		})
 	}
-}
-
-// ggatEntry describes a GGAT tag header for synthetic PAA streams.
-type ggatEntry struct {
-	name string
-	size uint32
-}
-
-// sizedReadSeeker simulates a reader with a logical size without allocating its contents.
-type sizedReadSeeker struct {
-	pos  int64
-	size int64
 }
 
 // Read returns zero-filled bytes up to the reader's logical end.

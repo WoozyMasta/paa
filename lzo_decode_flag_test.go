@@ -13,34 +13,6 @@ import (
 	"github.com/woozymasta/lzo"
 )
 
-// dxtMipFixture builds a DXT mip record with the requested raw or flagged width.
-func dxtMipFixture(width, height uint16, payload []byte) []byte {
-	data := make([]byte, 7+len(payload))
-	binary.LittleEndian.PutUint16(data[0:2], width)
-	binary.LittleEndian.PutUint16(data[2:4], height)
-
-	data[4] = byte(len(payload))       //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
-	data[5] = byte(len(payload) >> 8)  //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
-	data[6] = byte(len(payload) >> 16) //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
-	copy(data[7:], payload)
-
-	return data
-}
-
-// compressMipFixture returns an LZO-compressed payload or fails the test.
-func compressMipFixture(t *testing.T, raw []byte) []byte {
-	t.Helper()
-
-	dst := make([]byte, lzo.MaxCompressedSize(len(raw)))
-
-	compressed, err := lzo.CompressInto(raw, dst, nil)
-	if err != nil {
-		t.Fatalf("lzo.CompressInto() error = %v", err)
-	}
-
-	return append([]byte(nil), compressed...)
-}
-
 // TestDXTLZOFlagOverridesStoredSize checks that the width flag selects LZO decoding.
 func TestDXTLZOFlagOverridesStoredSize(t *testing.T) {
 	fixture := dxtMipFixture(0x8004, 4, []byte("not-lzo!"))
@@ -162,4 +134,32 @@ func TestDXTRawAndFlaggedLZOMipsDecode(t *testing.T) {
 			}
 		})
 	}
+}
+
+// dxtMipFixture builds a DXT mip record with the requested raw or flagged width.
+func dxtMipFixture(width, height uint16, payload []byte) []byte {
+	data := make([]byte, 7+len(payload))
+	binary.LittleEndian.PutUint16(data[0:2], width)
+	binary.LittleEndian.PutUint16(data[2:4], height)
+
+	data[4] = byte(len(payload))       //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
+	data[5] = byte(len(payload) >> 8)  //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
+	data[6] = byte(len(payload) >> 16) //nolint:gosec // G115: bounded fixture size uses a 24-bit PAA field.
+	copy(data[7:], payload)
+
+	return data
+}
+
+// compressMipFixture returns an LZO-compressed payload or fails the test.
+func compressMipFixture(t *testing.T, raw []byte) []byte {
+	t.Helper()
+
+	dst := make([]byte, lzo.MaxCompressedSize(len(raw)))
+
+	compressed, err := lzo.CompressInto(raw, dst, nil)
+	if err != nil {
+		t.Fatalf("lzo.CompressInto() error = %v", err)
+	}
+
+	return append([]byte(nil), compressed...)
 }

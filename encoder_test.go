@@ -15,6 +15,13 @@ import (
 	"testing"
 )
 
+// serializedImage detects overlapping calls to its embedded image's At method.
+type serializedImage struct {
+	image.Image
+	mu         sync.Mutex
+	concurrent atomic.Bool
+}
+
 // TestEncodeDoesNotReadImageConcurrently protects non-concurrent image implementations.
 func TestEncodeDoesNotReadImageConcurrently(t *testing.T) {
 	img := &serializedImage{Image: encoderTestImage(64, 64, true)}
@@ -29,13 +36,6 @@ func TestEncodeDoesNotReadImageConcurrently(t *testing.T) {
 	if img.concurrent.Load() {
 		t.Fatal("EncodeWithOptions called image.At concurrently")
 	}
-}
-
-// serializedImage detects overlapping calls to its embedded image's At method.
-type serializedImage struct {
-	image.Image
-	mu         sync.Mutex
-	concurrent atomic.Bool
 }
 
 // At serializes pixel reads and records whether the encoder attempted concurrency.
@@ -112,28 +112,6 @@ func TestEncodeRejectsPremultipliedDXT(t *testing.T) {
 			}
 		})
 	}
-}
-
-// encoderTestImage creates a deterministic NRGBA image for codec tests.
-func encoderTestImage(w, h int, alpha bool) *image.NRGBA {
-	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := range h {
-		for x := range w {
-			a := uint8(255)
-			if alpha {
-				a = uint8((x ^ y) & 0xFF)
-			}
-
-			img.SetNRGBA(x, y, color.NRGBA{
-				R: uint8(x * 7),
-				G: uint8(y * 5),
-				B: uint8((x + y) * 3),
-				A: a,
-			})
-		}
-	}
-
-	return img
 }
 
 // TestEncoderMatchesPackage verifies the reusable Encoder produces byte-identical output
@@ -297,4 +275,26 @@ func TestEncoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	if !bytes.Equal(got.Bytes(), want.Bytes()) {
 		t.Fatal("encode after reset differs from package encode")
 	}
+}
+
+// encoderTestImage creates a deterministic NRGBA image for codec tests.
+func encoderTestImage(w, h int, alpha bool) *image.NRGBA {
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			a := uint8(255)
+			if alpha {
+				a = uint8((x ^ y) & 0xFF)
+			}
+
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x * 7),
+				G: uint8(y * 5),
+				B: uint8((x + y) * 3),
+				A: a,
+			})
+		}
+	}
+
+	return img
 }

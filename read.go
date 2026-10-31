@@ -49,133 +49,6 @@ func DecodeConfig(r io.Reader) (image.Config, error) {
 	}, nil
 }
 
-// readFirstMipMap reads headers/tags and returns the first non-dummy mip map only.
-func readFirstMipMap(r io.Reader) (PaxType, firstMipTags, *MipMap, error) {
-	var err error
-
-	r, seeker, err := ensureSeeker(r)
-	if err != nil {
-		return 0, firstMipTags{}, nil, err
-	}
-
-	pType, err := readPaxType(r)
-	if err != nil {
-		return 0, firstMipTags{}, nil, err
-	}
-
-	tags, err := readFirstMipTags(r)
-	if err != nil {
-		return 0, firstMipTags{}, nil, err
-	}
-
-	for _, offset := range tags.offsets[:tags.offsetCount] {
-		if _, err := seeker.Seek(int64(offset), io.SeekStart); err != nil {
-			return 0, firstMipTags{}, nil, err
-		}
-
-		mm, err := readMipMap(r, pType)
-		if err != nil {
-			return 0, firstMipTags{}, nil, err
-		}
-
-		if mm == nil {
-			continue
-		}
-
-		return pType, tags, mm, nil
-	}
-
-	return 0, firstMipTags{}, nil, ErrNoMipmaps
-}
-
-// readFirstMipHeader reads only width/height for the first non-dummy mip map.
-func readFirstMipHeader(r io.Reader) (uint16, uint16, error) {
-	var err error
-
-	r, seeker, err := ensureSeeker(r)
-	if err != nil {
-		return 0, 0, err
-	}
-
-	pType, err := readPaxType(r)
-	if err != nil {
-		return 0, 0, err
-	}
-
-	tags, err := readFirstMipTags(r)
-	if err != nil {
-		return 0, 0, err
-	}
-
-	for _, offset := range tags.offsets[:tags.offsetCount] {
-		if _, err := seeker.Seek(int64(offset), io.SeekStart); err != nil {
-			return 0, 0, err
-		}
-
-		var w, h uint16
-
-		if err := binary.Read(r, binary.LittleEndian, &w); err != nil {
-			return 0, 0, err
-		}
-
-		if err := binary.Read(r, binary.LittleEndian, &h); err != nil {
-			return 0, 0, err
-		}
-
-		if w == 0 && h == 0 {
-			continue
-		}
-
-		if isDXT(pType) && (w&0x8000) != 0 {
-			w &= 0x7FFF
-		}
-
-		return w, h, nil
-	}
-
-	return 0, 0, ErrNoMipmaps
-}
-
-// applySwizzleTag applies ZIWS payload on decoded image for DXT5 normal maps.
-func applySwizzleTag(tags map[string][]byte, pType PaxType, img image.Image) image.Image {
-	tag, ok := tags["ZIWS"]
-	if !ok || len(tag) != 4 || pType != PaxDXT5 {
-		return img
-	}
-
-	var swiz [4]byte
-
-	copy(swiz[:], tag)
-
-	return applySwizzlePayloadTag(swiz, pType, img)
-}
-
-// applyFirstMipSwizzle applies the optional ZIWS payload retained by the fast parser.
-func applyFirstMipSwizzle(tags firstMipTags, pType PaxType, img image.Image) image.Image {
-	if !tags.hasSwizzle || pType != PaxDXT5 {
-		return img
-	}
-
-	return applySwizzlePayloadTag(tags.swizzle, pType, img)
-}
-
-// applySwizzlePayloadTag applies a validated ZIWS payload to a DXT5 image.
-func applySwizzlePayloadTag(swiz [4]byte, pType PaxType, img image.Image) image.Image {
-	if pType != PaxDXT5 {
-		return img
-	}
-
-	if swiz == swizzleDXT5NM {
-		return unswizzleNormalMap(img)
-	}
-
-	if swiz == [4]byte{0x02, 0x09, 0x03, 0x09} {
-		return applyADSHQSwizzle(img)
-	}
-
-	return applySwizzlePayload(img, swiz)
-}
-
 // DecodePAA reads a full PAA structure from the stream.
 //
 // File layout: 2-byte magic (PaxType), then GGAT tags (name + size + payload).
@@ -316,4 +189,131 @@ func (p *PAA) AllImages(opts *DecodeOptions) ([]image.Image, error) {
 	}
 
 	return imgs, nil
+}
+
+// readFirstMipMap reads headers/tags and returns the first non-dummy mip map only.
+func readFirstMipMap(r io.Reader) (PaxType, firstMipTags, *MipMap, error) {
+	var err error
+
+	r, seeker, err := ensureSeeker(r)
+	if err != nil {
+		return 0, firstMipTags{}, nil, err
+	}
+
+	pType, err := readPaxType(r)
+	if err != nil {
+		return 0, firstMipTags{}, nil, err
+	}
+
+	tags, err := readFirstMipTags(r)
+	if err != nil {
+		return 0, firstMipTags{}, nil, err
+	}
+
+	for _, offset := range tags.offsets[:tags.offsetCount] {
+		if _, err := seeker.Seek(int64(offset), io.SeekStart); err != nil {
+			return 0, firstMipTags{}, nil, err
+		}
+
+		mm, err := readMipMap(r, pType)
+		if err != nil {
+			return 0, firstMipTags{}, nil, err
+		}
+
+		if mm == nil {
+			continue
+		}
+
+		return pType, tags, mm, nil
+	}
+
+	return 0, firstMipTags{}, nil, ErrNoMipmaps
+}
+
+// readFirstMipHeader reads only width/height for the first non-dummy mip map.
+func readFirstMipHeader(r io.Reader) (uint16, uint16, error) {
+	var err error
+
+	r, seeker, err := ensureSeeker(r)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	pType, err := readPaxType(r)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	tags, err := readFirstMipTags(r)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	for _, offset := range tags.offsets[:tags.offsetCount] {
+		if _, err := seeker.Seek(int64(offset), io.SeekStart); err != nil {
+			return 0, 0, err
+		}
+
+		var w, h uint16
+
+		if err := binary.Read(r, binary.LittleEndian, &w); err != nil {
+			return 0, 0, err
+		}
+
+		if err := binary.Read(r, binary.LittleEndian, &h); err != nil {
+			return 0, 0, err
+		}
+
+		if w == 0 && h == 0 {
+			continue
+		}
+
+		if isDXT(pType) && (w&0x8000) != 0 {
+			w &= 0x7FFF
+		}
+
+		return w, h, nil
+	}
+
+	return 0, 0, ErrNoMipmaps
+}
+
+// applySwizzleTag applies ZIWS payload on decoded image for DXT5 normal maps.
+func applySwizzleTag(tags map[string][]byte, pType PaxType, img image.Image) image.Image {
+	tag, ok := tags["ZIWS"]
+	if !ok || len(tag) != 4 || pType != PaxDXT5 {
+		return img
+	}
+
+	var swiz [4]byte
+
+	copy(swiz[:], tag)
+
+	return applySwizzlePayloadTag(swiz, pType, img)
+}
+
+// applyFirstMipSwizzle applies the optional ZIWS payload retained by the fast parser.
+func applyFirstMipSwizzle(tags firstMipTags, pType PaxType, img image.Image) image.Image {
+	if !tags.hasSwizzle || pType != PaxDXT5 {
+		return img
+	}
+
+	return applySwizzlePayloadTag(tags.swizzle, pType, img)
+}
+
+// applySwizzlePayloadTag applies a validated ZIWS payload to a DXT5 image.
+func applySwizzlePayloadTag(swiz [4]byte, pType PaxType, img image.Image) image.Image {
+	if pType != PaxDXT5 {
+		return img
+	}
+
+	if swiz == swizzleDXT5NM {
+		return unswizzleNormalMap(img)
+	}
+
+	if swiz == [4]byte{0x02, 0x09, 0x03, 0x09} {
+		return applyADSHQSwizzle(img)
+	}
+
+	return applySwizzlePayload(img, swiz)
 }

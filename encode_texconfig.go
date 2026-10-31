@@ -14,6 +14,13 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
+// alphaStats is a struct that contains information about the alpha channel of an image.
+type alphaStats struct {
+	hasAlpha bool
+	allHigh  bool
+	isBinary bool
+}
+
 // EncodeWithTexConfig resolves filename-based settings from a TexConvert config
 // and encodes the image using those settings.
 // If no hint matches, it falls back to EncodeWithOptions with auto format selection.
@@ -204,13 +211,6 @@ func EncodeOptionsFromHint(
 	}
 
 	return opts, nil
-}
-
-// alphaStats is a struct that contains information about the alpha channel of an image.
-type alphaStats struct {
-	hasAlpha bool
-	allHigh  bool
-	isBinary bool
 }
 
 // scanAlpha inspects the image alpha channel for GALF/format decisions.

@@ -9,9 +9,6 @@ import (
 	"strings"
 )
 
-// TexFormat describes the target PAA pixel format requested by TexConvert.cfg.
-type TexFormat int
-
 // TexFormat values mirror TexConvert.cfg format names.
 const (
 	TexFormatDefault  TexFormat = iota // Default format.
@@ -25,6 +22,78 @@ const (
 	TexFormatDXT4                      // DXT4 format.
 	TexFormatDXT5                      // DXT5 format.
 )
+
+// MipmapFilter values mirror TexConvert.cfg mipmapFilter names.
+const (
+	MipmapFilterDefault                 MipmapFilter = iota // Default mipmap filter.
+	MipmapFilterFadeOutAlpha                                // Fade out alpha mipmap filter.
+	MipmapFilterNormalizeNormalMap                          // Normalize normal map mipmap filter.
+	MipmapFilterFadeOut                                     // Fade out mipmap filter.
+	MipmapFilterAlphaNoise                                  // Alpha noise mipmap filter.
+	MipmapFilterNormalizeNormalMapAlpha                     // Normalize normal map alpha mipmap filter.
+	MipmapFilterNormalizeNormalMapNoise                     // Normalize normal map noise mipmap filter.
+	MipmapFilterNormalizeNormalMapFade                      // Normalize normal map fade mipmap filter.
+	MipmapFilterAddAlphaNoise                               // Add alpha noise mipmap filter.
+)
+
+// ErrorMetrics values mirror TexConvert.cfg errorMetrics names.
+const (
+	ErrorMetricsDefault   ErrorMetrics = iota // Default error metrics.
+	ErrorMetricsDistance                      // Distance error metrics.
+	ErrorMetricsNormalMap                     // Normal map error metrics (custom).
+)
+
+// SwizzleSource values represent input channels.
+const (
+	SwizzleA SwizzleSource = iota // A channel.
+	SwizzleR                      // R channel.
+	SwizzleG                      // G channel.
+	SwizzleB                      // B channel.
+)
+
+// ziwsValue returns the value of the given swizzle expression.
+const (
+	ziwsA    = 0x00
+	ziwsR    = 0x01
+	ziwsG    = 0x02
+	ziwsB    = 0x03
+	ziwsInvA = 0x04
+	ziwsInvR = 0x05
+	ziwsInvG = 0x06
+	ziwsInvB = 0x07
+	ziwsOne  = 0x08
+	ziwsZero = 0x09
+)
+
+// TexFormat describes the target PAA pixel format requested by TexConvert.cfg.
+type TexFormat int
+
+// MipmapFilter describes mip generation behavior.
+type MipmapFilter int
+
+// ErrorMetrics describes error weighting for compression.
+type ErrorMetrics int
+
+// SwizzleSource indicates which input channel to use.
+type SwizzleSource int
+
+// SwizzleExpr describes a single channel expression (e.g. R, 1-A, 0, 1).
+// Valid expressions are: A, R, G, B, 0, 1, 1-A, 1-R, 1-G, 1-B.
+type SwizzleExpr struct {
+	Source     SwizzleSource // The source channel.
+	Valid      bool          // Whether the expression is valid.
+	IsConst    bool          // Whether the expression is a constant.
+	ConstValue byte          // The constant value.
+	Invert     bool          // Whether the expression is inverted.
+}
+
+// ChannelSwizzle maps output channels to input expressions.
+type ChannelSwizzle struct {
+	R SwizzleExpr `json:"r" yaml:"r"` // R channel expression.
+	G SwizzleExpr `json:"g" yaml:"g"` // G channel expression.
+	B SwizzleExpr `json:"b" yaml:"b"` // B channel expression.
+	A SwizzleExpr `json:"a" yaml:"a"` // A channel expression.
+}
 
 // String returns the string representation of the TexFormat.
 func (f TexFormat) String() string {
@@ -124,22 +193,6 @@ func (f *TexFormat) UnmarshalText(text []byte) error {
 	return nil
 }
 
-// MipmapFilter describes mip generation behavior.
-type MipmapFilter int
-
-// MipmapFilter values mirror TexConvert.cfg mipmapFilter names.
-const (
-	MipmapFilterDefault                 MipmapFilter = iota // Default mipmap filter.
-	MipmapFilterFadeOutAlpha                                // Fade out alpha mipmap filter.
-	MipmapFilterNormalizeNormalMap                          // Normalize normal map mipmap filter.
-	MipmapFilterFadeOut                                     // Fade out mipmap filter.
-	MipmapFilterAlphaNoise                                  // Alpha noise mipmap filter.
-	MipmapFilterNormalizeNormalMapAlpha                     // Normalize normal map alpha mipmap filter.
-	MipmapFilterNormalizeNormalMapNoise                     // Normalize normal map noise mipmap filter.
-	MipmapFilterNormalizeNormalMapFade                      // Normalize normal map fade mipmap filter.
-	MipmapFilterAddAlphaNoise                               // Add alpha noise mipmap filter.
-)
-
 // String returns the string representation of the MipmapFilter.
 func (f MipmapFilter) String() string {
 	switch f {
@@ -233,16 +286,6 @@ func (f *MipmapFilter) UnmarshalText(text []byte) error {
 	return nil
 }
 
-// ErrorMetrics describes error weighting for compression.
-type ErrorMetrics int
-
-// ErrorMetrics values mirror TexConvert.cfg errorMetrics names.
-const (
-	ErrorMetricsDefault   ErrorMetrics = iota // Default error metrics.
-	ErrorMetricsDistance                      // Distance error metrics.
-	ErrorMetricsNormalMap                     // Normal map error metrics (custom).
-)
-
 // String returns the canonical name of the error metric.
 func (m ErrorMetrics) String() string {
 	switch m {
@@ -298,17 +341,6 @@ func (m *ErrorMetrics) UnmarshalText(text []byte) error {
 	return nil
 }
 
-// SwizzleSource indicates which input channel to use.
-type SwizzleSource int
-
-// SwizzleSource values represent input channels.
-const (
-	SwizzleA SwizzleSource = iota // A channel.
-	SwizzleR                      // R channel.
-	SwizzleG                      // G channel.
-	SwizzleB                      // B channel.
-)
-
 // String returns the string representation of the SwizzleSource.
 func (s SwizzleSource) String() string {
 	switch s {
@@ -327,40 +359,6 @@ func (s SwizzleSource) String() string {
 	default:
 		return fmt.Sprintf("SwizzleSource(%d)", int(s))
 	}
-}
-
-// parseSwizzleSource parses a swizzle source from a string.
-func parseSwizzleSource(s string) (SwizzleSource, bool) {
-	s = strings.TrimSpace(s)
-	s = strings.Trim(s, "\"")
-	s = strings.ToUpper(s)
-
-	switch s {
-	case "A":
-		return SwizzleA, true
-
-	case "R":
-		return SwizzleR, true
-
-	case "G":
-		return SwizzleG, true
-
-	case "B":
-		return SwizzleB, true
-
-	default:
-		return SwizzleA, false
-	}
-}
-
-// SwizzleExpr describes a single channel expression (e.g. R, 1-A, 0, 1).
-// Valid expressions are: A, R, G, B, 0, 1, 1-A, 1-R, 1-G, 1-B.
-type SwizzleExpr struct {
-	Source     SwizzleSource // The source channel.
-	Valid      bool          // Whether the expression is valid.
-	IsConst    bool          // Whether the expression is a constant.
-	ConstValue byte          // The constant value.
-	Invert     bool          // Whether the expression is inverted.
 }
 
 // ParseSwizzleExpr parses expressions like R, A, 0, 1, 1-R, 1-A.
@@ -396,6 +394,30 @@ func ParseSwizzleExpr(s string) (SwizzleExpr, error) {
 	}
 
 	return SwizzleExpr{Valid: true, Source: src}, nil
+}
+
+// parseSwizzleSource parses a swizzle source from a string.
+func parseSwizzleSource(s string) (SwizzleSource, bool) {
+	s = strings.TrimSpace(s)
+	s = strings.Trim(s, "\"")
+	s = strings.ToUpper(s)
+
+	switch s {
+	case "A":
+		return SwizzleA, true
+
+	case "R":
+		return SwizzleR, true
+
+	case "G":
+		return SwizzleG, true
+
+	case "B":
+		return SwizzleB, true
+
+	default:
+		return SwizzleA, false
+	}
 }
 
 // String returns the string representation of the SwizzleExpr.
@@ -492,27 +514,9 @@ func channelValue(src SwizzleSource, r, g, b, a byte) byte {
 	}
 }
 
-// ChannelSwizzle maps output channels to input expressions.
-type ChannelSwizzle struct {
-	R SwizzleExpr `json:"r" yaml:"r"` // R channel expression.
-	G SwizzleExpr `json:"g" yaml:"g"` // G channel expression.
-	B SwizzleExpr `json:"b" yaml:"b"` // B channel expression.
-	A SwizzleExpr `json:"a" yaml:"a"` // A channel expression.
-}
-
 // IsIdentity reports whether the swizzle is an identity.
 func (s ChannelSwizzle) IsIdentity() bool {
 	return s.R.isDefault(SwizzleR) && s.G.isDefault(SwizzleG) && s.B.isDefault(SwizzleB) && s.A.isDefault(SwizzleA)
-}
-
-// apply applies the channel swizzle to the given channels.
-func (s ChannelSwizzle) apply(r, g, b, a byte) (byte, byte, byte, byte) {
-	r2 := s.R.apply(r, g, b, a, SwizzleR)
-	g2 := s.G.apply(r, g, b, a, SwizzleG)
-	b2 := s.B.apply(r, g, b, a, SwizzleB)
-	a2 := s.A.apply(r, g, b, a, SwizzleA)
-
-	return r2, g2, b2, a2
 }
 
 // ZIWSTag returns the SWIZTAGG payload for this swizzle.
@@ -556,19 +560,15 @@ func (s ChannelSwizzle) ZIWSTag() ([4]byte, bool, error) {
 	return tag, true, nil
 }
 
-// ziwsValue returns the value of the given swizzle expression.
-const (
-	ziwsA    = 0x00
-	ziwsR    = 0x01
-	ziwsG    = 0x02
-	ziwsB    = 0x03
-	ziwsInvA = 0x04
-	ziwsInvR = 0x05
-	ziwsInvG = 0x06
-	ziwsInvB = 0x07
-	ziwsOne  = 0x08
-	ziwsZero = 0x09
-)
+// apply applies the channel swizzle to the given channels.
+func (s ChannelSwizzle) apply(r, g, b, a byte) (byte, byte, byte, byte) {
+	r2 := s.R.apply(r, g, b, a, SwizzleR)
+	g2 := s.G.apply(r, g, b, a, SwizzleG)
+	b2 := s.B.apply(r, g, b, a, SwizzleB)
+	a2 := s.A.apply(r, g, b, a, SwizzleA)
+
+	return r2, g2, b2, a2
+}
 
 // ziwsValue returns the value of the given swizzle expression.
 func ziwsValue(expr SwizzleExpr, def SwizzleSource) (byte, bool) {

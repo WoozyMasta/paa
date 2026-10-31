@@ -4,9 +4,6 @@
 
 package paa
 
-// PaxType defines the pixel format in a PAA file.
-type PaxType uint32
-
 // PAA pixel format identifiers (2-byte file magic values).
 const (
 	PaxDXT1   PaxType = 6  // 0x01FF DXT1
@@ -19,6 +16,9 @@ const (
 	PaxARGB8  PaxType = 5  // 0x8888 ARGB8
 	PaxGRAYA  PaxType = 1  // 0x8080 GRAYA
 )
+
+// PaxType defines the pixel format in a PAA file.
+type PaxType uint32
 
 // Bytes returns the 2-byte file magic for this format.
 func (p PaxType) Bytes() []byte {

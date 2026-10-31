@@ -18,14 +18,9 @@ const (
 	benchMainFlowWidth = 1024
 	// benchMainFlowHeight is the source height for main-flow benchmarks.
 	benchMainFlowHeight = 1024
+	// benchReuseSize is the dimension used by reusable encoder and decoder benchmarks.
+	benchReuseSize = 512
 )
-
-// mainFlowBenchFixture holds the shared image and encoded data for benchmarks.
-type mainFlowBenchFixture struct {
-	img        *image.NRGBA
-	encodedPAA []byte
-	encodeOpts *EncodeOptions
-}
 
 var (
 	// mainFlowFixture caches the expensive main-flow benchmark fixture.
@@ -41,57 +36,23 @@ var (
 	mainFlowSinkMetadata *Metadata
 	// mainFlowSinkMetadataHeaders retains the latest compact metadata result.
 	mainFlowSinkMetadataHeaders *MetadataHeaders
+	// benchReuseImg is the shared source image for reusable encoder benchmarks.
+	benchReuseImg *image.NRGBA
+	// benchReuseOpts holds options shared by reusable encoder benchmarks.
+	benchReuseOpts *EncodeOptions
+	// benchReusePAA is the encoded fixture shared by reusable decoder benchmarks.
+	benchReusePAA []byte
+	// benchReuseSinkN prevents encoded lengths from being optimized away.
+	benchReuseSinkN int
+	// benchReuseSinkImg prevents decoded images from being optimized away.
+	benchReuseSinkImg image.Image
 )
 
-// buildMainFlowBenchFixture creates a representative image and its PAA encoding.
-func buildMainFlowBenchFixture() (*mainFlowBenchFixture, error) {
-	img := image.NewNRGBA(image.Rect(0, 0, benchMainFlowWidth, benchMainFlowHeight))
-	for y := range benchMainFlowHeight {
-		for x := range benchMainFlowWidth {
-			r := uint8((x * 255) / (benchMainFlowWidth - 1))
-			g := uint8((y * 255) / (benchMainFlowHeight - 1))
-			b := uint8(((x + y) * 255) / (benchMainFlowWidth + benchMainFlowHeight - 2))
-			a := uint8(((x ^ y) & 0xFF))
-			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
-		}
-	}
-
-	noMips := false
-	opts := &EncodeOptions{
-		Type:            PaxDXT5,
-		GenerateMipmaps: &noMips,
-		UseLZO:          true,
-		BCn: &bcn.EncodeOptions{
-			QualityLevel: bcn.QualityLevelFast,
-		},
-	}
-
-	var buf bytes.Buffer
-
-	if err := EncodeWithOptions(&buf, img, opts); err != nil {
-		return nil, err
-	}
-
-	return &mainFlowBenchFixture{
-		img:        img,
-		encodedPAA: append([]byte(nil), buf.Bytes()...),
-		encodeOpts: opts,
-	}, nil
-}
-
-// requireMainFlowBenchFixture builds the shared fixture or stops the benchmark.
-func requireMainFlowBenchFixture(b *testing.B) *mainFlowBenchFixture {
-	b.Helper()
-
-	if mainFlowFixture == nil && mainFlowFixtureErr == nil {
-		mainFlowFixture, mainFlowFixtureErr = buildMainFlowBenchFixture()
-	}
-
-	if mainFlowFixtureErr != nil {
-		b.Fatalf("build benchmark fixture: %v", mainFlowFixtureErr)
-	}
-
-	return mainFlowFixture
+// mainFlowBenchFixture holds the shared image and encoded data for benchmarks.
+type mainFlowBenchFixture struct {
+	img        *image.NRGBA
+	encodedPAA []byte
+	encodeOpts *EncodeOptions
 }
 
 // BenchmarkMainFlowEncode measures encoding a 1024×1024 image as PAA.
@@ -246,63 +207,6 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 	})
 }
 
-// benchReuseSize is the dimension used by reusable encoder and decoder benchmarks.
-const benchReuseSize = 512
-
-var (
-	// benchReuseImg is the shared source image for reusable encoder benchmarks.
-	benchReuseImg *image.NRGBA
-	// benchReuseOpts holds options shared by reusable encoder benchmarks.
-	benchReuseOpts *EncodeOptions
-	// benchReusePAA is the encoded fixture shared by reusable decoder benchmarks.
-	benchReusePAA []byte
-	// benchReuseSinkN prevents encoded lengths from being optimized away.
-	benchReuseSinkN int
-	// benchReuseSinkImg prevents decoded images from being optimized away.
-	benchReuseSinkImg image.Image
-)
-
-// benchReuseSetup builds a mip-enabled fixture once: a 512x512 image and its
-// encoded PAA, shared by the Encoder/Decoder reuse benchmarks.
-func benchReuseSetup(b *testing.B) {
-	b.Helper()
-
-	if benchReuseImg != nil {
-		return
-	}
-
-	img := image.NewNRGBA(image.Rect(0, 0, benchReuseSize, benchReuseSize))
-	for y := range benchReuseSize {
-		for x := range benchReuseSize {
-			img.SetNRGBA(x, y, color.NRGBA{
-				R: uint8(x),
-				G: uint8(y),
-				B: uint8(x + y),
-				A: uint8(x ^ y), //nolint:gosec // G115: benchmark pattern truncates coordinates to one byte.
-			})
-		}
-	}
-
-	yes := true
-	opts := &EncodeOptions{
-		Type:            PaxDXT5,
-		GenerateMipmaps: &yes,
-		UseLZO:          true,
-		BCn:             &bcn.EncodeOptions{QualityLevel: bcn.QualityLevelFast, Workers: 1},
-	}
-
-	var buf bytes.Buffer
-
-	if err := EncodeWithOptions(&buf, img, opts); err != nil {
-		b.Fatalf("setup encode: %v", err)
-	}
-
-	benchReuseImg = img
-	benchReuseOpts = opts
-
-	benchReusePAA = append([]byte(nil), buf.Bytes()...)
-}
-
 // BenchmarkEncoderReuse compares the package-level encode (allocates per call)
 // with a reused Encoder (steady-state near-zero allocations).
 func BenchmarkEncoderReuse(b *testing.B) {
@@ -385,4 +289,96 @@ func BenchmarkDecoderReuse(b *testing.B) {
 			benchReuseSinkImg = img
 		}
 	})
+}
+
+// buildMainFlowBenchFixture creates a representative image and its PAA encoding.
+func buildMainFlowBenchFixture() (*mainFlowBenchFixture, error) {
+	img := image.NewNRGBA(image.Rect(0, 0, benchMainFlowWidth, benchMainFlowHeight))
+	for y := range benchMainFlowHeight {
+		for x := range benchMainFlowWidth {
+			r := uint8((x * 255) / (benchMainFlowWidth - 1))
+			g := uint8((y * 255) / (benchMainFlowHeight - 1))
+			b := uint8(((x + y) * 255) / (benchMainFlowWidth + benchMainFlowHeight - 2))
+			a := uint8(((x ^ y) & 0xFF))
+			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
+		}
+	}
+
+	noMips := false
+	opts := &EncodeOptions{
+		Type:            PaxDXT5,
+		GenerateMipmaps: &noMips,
+		UseLZO:          true,
+		BCn: &bcn.EncodeOptions{
+			QualityLevel: bcn.QualityLevelFast,
+		},
+	}
+
+	var buf bytes.Buffer
+
+	if err := EncodeWithOptions(&buf, img, opts); err != nil {
+		return nil, err
+	}
+
+	return &mainFlowBenchFixture{
+		img:        img,
+		encodedPAA: append([]byte(nil), buf.Bytes()...),
+		encodeOpts: opts,
+	}, nil
+}
+
+// requireMainFlowBenchFixture builds the shared fixture or stops the benchmark.
+func requireMainFlowBenchFixture(b *testing.B) *mainFlowBenchFixture {
+	b.Helper()
+
+	if mainFlowFixture == nil && mainFlowFixtureErr == nil {
+		mainFlowFixture, mainFlowFixtureErr = buildMainFlowBenchFixture()
+	}
+
+	if mainFlowFixtureErr != nil {
+		b.Fatalf("build benchmark fixture: %v", mainFlowFixtureErr)
+	}
+
+	return mainFlowFixture
+}
+
+// benchReuseSetup builds a mip-enabled fixture once: a 512x512 image and its encoded PAA,
+// shared by the Encoder/Decoder reuse benchmarks.
+func benchReuseSetup(b *testing.B) {
+	b.Helper()
+
+	if benchReuseImg != nil {
+		return
+	}
+
+	img := image.NewNRGBA(image.Rect(0, 0, benchReuseSize, benchReuseSize))
+	for y := range benchReuseSize {
+		for x := range benchReuseSize {
+			img.SetNRGBA(x, y, color.NRGBA{
+				R: uint8(x),
+				G: uint8(y),
+				B: uint8(x + y),
+				A: uint8(x ^ y), //nolint:gosec // G115: benchmark pattern truncates coordinates to one byte.
+			})
+		}
+	}
+
+	yes := true
+	opts := &EncodeOptions{
+		Type:            PaxDXT5,
+		GenerateMipmaps: &yes,
+		UseLZO:          true,
+		BCn:             &bcn.EncodeOptions{QualityLevel: bcn.QualityLevelFast, Workers: 1},
+	}
+
+	var buf bytes.Buffer
+
+	if err := EncodeWithOptions(&buf, img, opts); err != nil {
+		b.Fatalf("setup encode: %v", err)
+	}
+
+	benchReuseImg = img
+	benchReuseOpts = opts
+
+	benchReusePAA = append([]byte(nil), buf.Bytes()...)
 }

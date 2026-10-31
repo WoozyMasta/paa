@@ -13,19 +13,6 @@ import (
 	"github.com/woozymasta/lzss"
 )
 
-// encodePAA encodes an image for decoder tests and returns an owned byte slice.
-func encodePAA(t *testing.T, img *image.NRGBA, opts *EncodeOptions) []byte {
-	t.Helper()
-
-	var buf bytes.Buffer
-
-	if err := EncodeWithOptions(&buf, img, opts); err != nil {
-		t.Fatalf("encode: %v", err)
-	}
-
-	return append([]byte(nil), buf.Bytes()...)
-}
-
 // TestDecoderMatchesPackage verifies the reusable Decoder produces pixel-identical output
 // to the package-level Decode, including when reused across sizes/formats.
 func TestDecoderMatchesPackage(t *testing.T) {
@@ -184,4 +171,17 @@ func TestDecoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	if !bytes.Equal(got.(*image.NRGBA).Pix, want.(*image.NRGBA).Pix) {
 		t.Fatal("decode after reset differs from package decode")
 	}
+}
+
+// encodePAA encodes an image for decoder tests and returns an owned byte slice.
+func encodePAA(t *testing.T, img *image.NRGBA, opts *EncodeOptions) []byte {
+	t.Helper()
+
+	var buf bytes.Buffer
+
+	if err := EncodeWithOptions(&buf, img, opts); err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+
+	return append([]byte(nil), buf.Bytes()...)
 }

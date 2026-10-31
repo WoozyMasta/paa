@@ -6,11 +6,6 @@ package texconfig
 
 import "testing"
 
-// cloneTestBoolPointer returns a pointer to an independent bool value.
-func cloneTestBoolPointer(value bool) *bool {
-	return &value
-}
-
 // TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints checks complete deep cloning.
 func TestTexConvertConfigCloneCopiesGlobalsAndDeepCopiesHints(t *testing.T) {
 	source := TexConvertConfig{
@@ -139,4 +134,9 @@ func TestDefaultTexConvertConfigReturnsIndependentClone(t *testing.T) {
 	if !*second.Hints[0].EnableDXT || !second.DisableLZO {
 		t.Fatal("mutating returned default changed stored config")
 	}
+}
+
+// cloneTestBoolPointer returns a pointer to an independent bool value.
+func cloneTestBoolPointer(value bool) *bool {
+	return &value
 }

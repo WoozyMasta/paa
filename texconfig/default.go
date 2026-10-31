@@ -13,15 +13,6 @@ var (
 	defaultTexConvertErr  error            // The error if the default config fails to load.
 )
 
-// initDefaultTexConvert initializes the default config from built-in values.
-func initDefaultTexConvert() {
-	defaultTexConvertMu.Lock()
-	defer defaultTexConvertMu.Unlock()
-
-	defaultTexConvertCfgv = defaultTexConvertConfig()
-	defaultTexConvertErr = nil
-}
-
 // DefaultTexConvertConfig returns the current default config.
 // The returned value is a copy and can be modified safely.
 func DefaultTexConvertConfig() (TexConvertConfig, error) {
@@ -54,4 +45,13 @@ func LoadDefaultTexConvertConfig(path string) error {
 	SetDefaultTexConvertConfig(cfg)
 
 	return nil
+}
+
+// initDefaultTexConvert initializes the default config from built-in values.
+func initDefaultTexConvert() {
+	defaultTexConvertMu.Lock()
+	defer defaultTexConvertMu.Unlock()
+
+	defaultTexConvertCfgv = defaultTexConvertConfig()
+	defaultTexConvertErr = nil
 }

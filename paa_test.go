@@ -20,59 +20,6 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
-// parseTagg returns GGAT payloads indexed by their four-byte names.
-func parseTagg(data []byte) map[string][]byte {
-	taggs := make(map[string][]byte)
-	i := 2 // skip PaxType
-
-	for i+8 <= len(data) {
-		if string(data[i:i+4]) != "GGAT" {
-			break
-		}
-
-		name := string(data[i+4 : i+8])
-		size := int(uint32(data[i+8]) | uint32(data[i+9])<<8 | uint32(data[i+10])<<16 | uint32(data[i+11])<<24)
-
-		if i+12+size > len(data) {
-			break
-		}
-
-		taggs[name] = data[i+12 : i+12+size]
-		i += 12 + size
-	}
-
-	return taggs
-}
-
-// firstMipOffset reads the first nonzero mip offset from an SFFO payload.
-func firstMipOffset(taggs map[string][]byte) int {
-	sffo, ok := taggs["SFFO"]
-	if !ok || len(sffo) < 4 {
-		return 0
-	}
-
-	return int(uint32(sffo[0]) | uint32(sffo[1])<<8 | uint32(sffo[2])<<16 | uint32(sffo[3])<<24)
-}
-
-// countNonZeroOffsets counts populated entries in an SFFO payload.
-func countNonZeroOffsets(taggs map[string][]byte) int {
-	sffo, ok := taggs["SFFO"]
-	if !ok {
-		return 0
-	}
-
-	count := 0
-
-	for i := 0; i+4 <= len(sffo); i += 4 {
-		v := uint32(sffo[i]) | uint32(sffo[i+1])<<8 | uint32(sffo[i+2])<<16 | uint32(sffo[i+3])<<24
-		if v != 0 {
-			count++
-		}
-	}
-
-	return count
-}
-
 // TestRoundTrip checks that an encoded texture can be decoded with its dimensions intact.
 func TestRoundTrip(t *testing.T) {
 	// Create a small RGBA image (8x8), encode to PAA, decode back, check dimensions.
@@ -478,35 +425,6 @@ func TestToDDSAndKTXPreserveUncompressedMipmaps(t *testing.T) {
 
 			assertExportedMipmaps(t, readKTX.Format, readKTX.Faces, tt.format, p.MipMaps)
 		})
-	}
-}
-
-// assertExportedMipmaps compares exported format, dimensions, and mip payloads.
-func assertExportedMipmaps(
-	t *testing.T,
-	gotFormat bcn.Format,
-	faces []bcn.Face,
-	wantFormat bcn.Format,
-	wantMips []*MipMap,
-) {
-	t.Helper()
-
-	if gotFormat != wantFormat {
-		t.Fatalf("format = %v, want %v", gotFormat, wantFormat)
-	}
-
-	if len(faces) != 1 {
-		t.Fatalf("faces = %d, want 1", len(faces))
-	}
-
-	if len(faces[0].Mipmaps) != len(wantMips) {
-		t.Fatalf("mipmaps = %d, want %d", len(faces[0].Mipmaps), len(wantMips))
-	}
-
-	for i := range wantMips {
-		if !bytes.Equal(faces[0].Mipmaps[i], wantMips[i].Data) {
-			t.Fatalf("mipmap[%d] payload differs", i)
-		}
 	}
 }
 
@@ -1010,4 +928,86 @@ func firstMipPayload(data []byte) (payload []byte, w, h int, lzo bool, err error
 // ptrBool returns a pointer to a bool for optional encoder settings.
 func ptrBool(v bool) *bool {
 	return &v
+}
+
+// parseTagg returns GGAT payloads indexed by their four-byte names.
+func parseTagg(data []byte) map[string][]byte {
+	taggs := make(map[string][]byte)
+	i := 2 // skip PaxType
+
+	for i+8 <= len(data) {
+		if string(data[i:i+4]) != "GGAT" {
+			break
+		}
+
+		name := string(data[i+4 : i+8])
+		size := int(uint32(data[i+8]) | uint32(data[i+9])<<8 | uint32(data[i+10])<<16 | uint32(data[i+11])<<24)
+
+		if i+12+size > len(data) {
+			break
+		}
+
+		taggs[name] = data[i+12 : i+12+size]
+		i += 12 + size
+	}
+
+	return taggs
+}
+
+// firstMipOffset reads the first nonzero mip offset from an SFFO payload.
+func firstMipOffset(taggs map[string][]byte) int {
+	sffo, ok := taggs["SFFO"]
+	if !ok || len(sffo) < 4 {
+		return 0
+	}
+
+	return int(uint32(sffo[0]) | uint32(sffo[1])<<8 | uint32(sffo[2])<<16 | uint32(sffo[3])<<24)
+}
+
+// countNonZeroOffsets counts populated entries in an SFFO payload.
+func countNonZeroOffsets(taggs map[string][]byte) int {
+	sffo, ok := taggs["SFFO"]
+	if !ok {
+		return 0
+	}
+
+	count := 0
+
+	for i := 0; i+4 <= len(sffo); i += 4 {
+		v := uint32(sffo[i]) | uint32(sffo[i+1])<<8 | uint32(sffo[i+2])<<16 | uint32(sffo[i+3])<<24
+		if v != 0 {
+			count++
+		}
+	}
+
+	return count
+}
+
+// assertExportedMipmaps compares exported format, dimensions, and mip payloads.
+func assertExportedMipmaps(
+	t *testing.T,
+	gotFormat bcn.Format,
+	faces []bcn.Face,
+	wantFormat bcn.Format,
+	wantMips []*MipMap,
+) {
+	t.Helper()
+
+	if gotFormat != wantFormat {
+		t.Fatalf("format = %v, want %v", gotFormat, wantFormat)
+	}
+
+	if len(faces) != 1 {
+		t.Fatalf("faces = %d, want 1", len(faces))
+	}
+
+	if len(faces[0].Mipmaps) != len(wantMips) {
+		t.Fatalf("mipmaps = %d, want %d", len(faces[0].Mipmaps), len(wantMips))
+	}
+
+	for i := range wantMips {
+		if !bytes.Equal(faces[0].Mipmaps[i], wantMips[i].Data) {
+			t.Fatalf("mipmap[%d] payload differs", i)
+		}
+	}
 }

@@ -23,6 +23,14 @@ import (
 // and decode gets slower; 4 is the measured sweet spot on many-core CPUs.
 const defaultDecodeWorkers = 4
 
+// MipMap holds one mip level: dimensions and raw decoded pixel/block data.
+type MipMap struct {
+	Data   []byte  // Raw decoded pixel/block data.
+	Type   PaxType // Type is the PaxType of the mipmap.
+	Width  uint16  // Width is the width of the mipmap.
+	Height uint16  // Height is the height of the mipmap.
+}
+
 // resolveDecodeBCnOptions returns the BCn decode options to use,
 // applying the default worker cap (min(GOMAXPROCS, defaultDecodeWorkers))
 // when the caller did not request a specific worker count.
@@ -41,14 +49,6 @@ func resolveDecodeBCnOptions(opts *DecodeOptions) *bcn.DecodeOptions {
 	}
 
 	return &out
-}
-
-// MipMap holds one mip level: dimensions and raw decoded pixel/block data.
-type MipMap struct {
-	Data   []byte  // Raw decoded pixel/block data.
-	Type   PaxType // Type is the PaxType of the mipmap.
-	Width  uint16  // Width is the width of the mipmap.
-	Height uint16  // Height is the height of the mipmap.
 }
 
 // readMipMap reads one mipmap from r at the current position.

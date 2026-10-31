@@ -79,6 +79,58 @@ func (p *PAA) ToKTX() (*bcn.KTX, error) {
 	}, nil
 }
 
+// EncodeFromDDS converts a DDS with BCn-compressed blocks to PAA without re-encoding.
+//
+// Only single-face (non-cubemap) DXT1/DXT3/DXT5 textures are supported.
+// From opts only UseLZO, WriteGALF/GALFValue, WriteNohqSwizzleTag,
+// WriteSwizzleTag/SwizzleTag fields are used; pixel-level options are ignored.
+func EncodeFromDDS(w io.Writer, dds *bcn.DDS, opts *EncodeOptions) error {
+	if dds == nil {
+		return ErrNoMipmaps
+	}
+
+	if dds.IsCubemap() {
+		return fmt.Errorf("%w: cubemap DDS cannot be converted to PAA", ErrUnsupportedFormat)
+	}
+
+	if len(dds.Faces) == 0 || len(dds.Faces[0].Mipmaps) == 0 {
+		return ErrNoMipmaps
+	}
+
+	paxType, ok := bcnFormatToPaxType(dds.Format)
+	if !ok {
+		return fmt.Errorf("%w: DDS format %v is not supported by PAA", ErrUnsupportedFormat, dds.Format)
+	}
+
+	return encodePAAFromCompressedBlocks(w, paxType, dds.Width, dds.Height, dds.Faces[0].Mipmaps, opts)
+}
+
+// EncodeFromKTX converts a KTX with BCn-compressed blocks to PAA without re-encoding.
+//
+// Only single-face (non-cubemap) DXT1/DXT3/DXT5 textures are supported.
+// From opts only UseLZO, WriteGALF/GALFValue, WriteNohqSwizzleTag,
+// WriteSwizzleTag/SwizzleTag fields are used; pixel-level options are ignored.
+func EncodeFromKTX(w io.Writer, ktx *bcn.KTX, opts *EncodeOptions) error {
+	if ktx == nil {
+		return ErrNoMipmaps
+	}
+
+	if ktx.IsCubemap() {
+		return fmt.Errorf("%w: cubemap KTX cannot be converted to PAA", ErrUnsupportedFormat)
+	}
+
+	if len(ktx.Faces) == 0 || len(ktx.Faces[0].Mipmaps) == 0 {
+		return ErrNoMipmaps
+	}
+
+	paxType, ok := bcnFormatToPaxType(ktx.Format)
+	if !ok {
+		return fmt.Errorf("%w: KTX format %v is not supported by PAA", ErrUnsupportedFormat, ktx.Format)
+	}
+
+	return encodePAAFromCompressedBlocks(w, paxType, ktx.Width, ktx.Height, ktx.Faces[0].Mipmaps, opts)
+}
+
 // paaDirectMipChain validates and returns directly exportable mip payloads.
 func paaDirectMipChain(p *PAA) (bcn.Format, int, int, [][]byte, error) {
 	if p == nil {
@@ -172,56 +224,6 @@ func bcnFormatToPaxType(f bcn.Format) (PaxType, bool) {
 	default:
 		return 0, false
 	}
-}
-
-// EncodeFromDDS converts a DDS with BCn-compressed blocks to PAA without re-encoding.
-// Only single-face (non-cubemap) DXT1/DXT3/DXT5 textures are supported.
-// From opts only UseLZO, WriteGALF/GALFValue, WriteNohqSwizzleTag,
-// WriteSwizzleTag/SwizzleTag fields are used; pixel-level options are ignored.
-func EncodeFromDDS(w io.Writer, dds *bcn.DDS, opts *EncodeOptions) error {
-	if dds == nil {
-		return ErrNoMipmaps
-	}
-
-	if dds.IsCubemap() {
-		return fmt.Errorf("%w: cubemap DDS cannot be converted to PAA", ErrUnsupportedFormat)
-	}
-
-	if len(dds.Faces) == 0 || len(dds.Faces[0].Mipmaps) == 0 {
-		return ErrNoMipmaps
-	}
-
-	paxType, ok := bcnFormatToPaxType(dds.Format)
-	if !ok {
-		return fmt.Errorf("%w: DDS format %v is not supported by PAA", ErrUnsupportedFormat, dds.Format)
-	}
-
-	return encodePAAFromCompressedBlocks(w, paxType, dds.Width, dds.Height, dds.Faces[0].Mipmaps, opts)
-}
-
-// EncodeFromKTX converts a KTX with BCn-compressed blocks to PAA without re-encoding.
-// Only single-face (non-cubemap) DXT1/DXT3/DXT5 textures are supported.
-// From opts only UseLZO, WriteGALF/GALFValue, WriteNohqSwizzleTag,
-// WriteSwizzleTag/SwizzleTag fields are used; pixel-level options are ignored.
-func EncodeFromKTX(w io.Writer, ktx *bcn.KTX, opts *EncodeOptions) error {
-	if ktx == nil {
-		return ErrNoMipmaps
-	}
-
-	if ktx.IsCubemap() {
-		return fmt.Errorf("%w: cubemap KTX cannot be converted to PAA", ErrUnsupportedFormat)
-	}
-
-	if len(ktx.Faces) == 0 || len(ktx.Faces[0].Mipmaps) == 0 {
-		return ErrNoMipmaps
-	}
-
-	paxType, ok := bcnFormatToPaxType(ktx.Format)
-	if !ok {
-		return fmt.Errorf("%w: KTX format %v is not supported by PAA", ErrUnsupportedFormat, ktx.Format)
-	}
-
-	return encodePAAFromCompressedBlocks(w, paxType, ktx.Width, ktx.Height, ktx.Faces[0].Mipmaps, opts)
 }
 
 // encodePAAFromCompressedBlocks writes a PAA from pre-compressed BCn mip blocks.

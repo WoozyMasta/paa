@@ -9,6 +9,13 @@ import (
 	"io"
 )
 
+// mipBlock holds one encoded mip level's payload and dimensions.
+type mipBlock struct {
+	data  []byte
+	w, h  int
+	useLZ bool
+}
+
 // Encoder encodes images to PAA while reusing its internal buffers across calls,
 // which avoids most per-image allocations in batch pipelines
 // (e.g. converting many TGA/PNG files).
@@ -64,13 +71,6 @@ func (e *Encoder) EncodeWithOptionsAndMetadataHeaders(
 	}
 
 	return meta, nil
-}
-
-// mipBlock holds one encoded mip level's payload and dimensions.
-type mipBlock struct {
-	data  []byte
-	w, h  int
-	useLZ bool
 }
 
 // payload returns the reusable retained-payload buffer for mip level i,

@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-type tokenType int // Type is used to identify the type of the token.
-
 const (
 	// tokEOF marks the end of the source text.
 	tokEOF tokenType = iota
@@ -23,6 +21,8 @@ const (
 	// tokSymbol represents a punctuation token.
 	tokSymbol
 )
+
+type tokenType int // Type is used to identify the type of the token.
 
 // token stores a lexical unit and its source position.
 type token struct {

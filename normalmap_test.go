@@ -204,18 +204,6 @@ func TestSwizzleReuseAcrossModes(t *testing.T) {
 	}
 }
 
-// mustTestSwizzleExpr parses a test channel expression or fails the test.
-func mustTestSwizzleExpr(t *testing.T, value string) texconfig.SwizzleExpr {
-	t.Helper()
-
-	expr, err := texconfig.ParseSwizzleExpr(value)
-	if err != nil {
-		t.Fatalf("parse swizzle expression %q: %v", value, err)
-	}
-
-	return expr
-}
-
 // TestDecodeADSHQFixtureReconstructsOpaqueImage checks decoding a real ADSHQ fixture.
 func TestDecodeADSHQFixtureReconstructsOpaqueImage(t *testing.T) {
 	data, err := os.ReadFile("testdata/test_adshq.paa")
@@ -246,4 +234,16 @@ func TestDecodeADSHQFixtureReconstructsOpaqueImage(t *testing.T) {
 	if !distinctChannels {
 		t.Fatal("decoded ADSHQ fixture has no distinct G/B channel samples")
 	}
+}
+
+// mustTestSwizzleExpr parses a test channel expression or fails the test.
+func mustTestSwizzleExpr(t *testing.T, value string) texconfig.SwizzleExpr {
+	t.Helper()
+
+	expr, err := texconfig.ParseSwizzleExpr(value)
+	if err != nil {
+		t.Fatalf("parse swizzle expression %q: %v", value, err)
+	}
+
+	return expr
 }

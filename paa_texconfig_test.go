@@ -17,6 +17,15 @@ import (
 	"github.com/woozymasta/paa/texconfig"
 )
 
+// testImgSize is the width and height of generated texture fixtures.
+const testImgSize = 64
+
+// testCase pairs a texture filename with an image generator for TexConfig coverage.
+type testCase struct {
+	name string
+	gen  func() image.Image
+}
+
 // TestTexConfigHeadersFromPNG checks TexConfig encoding against source image fixtures.
 func TestTexConfigHeadersFromPNG(t *testing.T) {
 	if testing.Short() {
@@ -115,12 +124,6 @@ func TestTexConfigHeadersFromPNG(t *testing.T) {
 	}
 }
 
-// testCase pairs a texture filename with an image generator for TexConfig coverage.
-type testCase struct {
-	name string
-	gen  func() image.Image
-}
-
 // makeTestCases lists texture suffixes and representative source images.
 func makeTestCases() []testCase {
 	return []testCase{
@@ -172,9 +175,6 @@ func makeTestCases() []testCase {
 		{name: "test_draftlco.paa", gen: genColor},
 	}
 }
-
-// testImgSize is the width and height of generated texture fixtures.
-const testImgSize = 64
 
 // genColor creates an opaque color gradient with a checker variation.
 func genColor() image.Image {

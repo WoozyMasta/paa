@@ -23,7 +23,19 @@ const (
 	maxGGATTagBytes uint32 = 16 << 20
 	// maxGGATTags bounds map growth and scanning work on malformed files.
 	maxGGATTags = 64
+	// maxDecodedMipBytes caps a single decoded mip (width*height*4)
+	// to guard against malformed dimensions triggering huge allocations.
+	// 512 MiB leaves headroom over the practical PAA maximum (8192x8192 RGBA8 = 256 MiB).
+	maxDecodedMipBytes = 512 << 20
 )
+
+// firstMipTags stores only the GGAT data required to decode the first mip.
+type firstMipTags struct {
+	offsets     [maxSFFOOffsets]uint32
+	offsetCount int
+	swizzle     [4]byte
+	hasSwizzle  bool
+}
 
 // ensureSeeker wraps non-seekable readers into bytes.Reader.
 func ensureSeeker(r io.Reader) (io.Reader, io.Seeker, error) {
@@ -75,11 +87,6 @@ func readPaxType(r io.Reader) (PaxType, error) {
 
 	return pType, nil
 }
-
-// maxDecodedMipBytes caps a single decoded mip (width*height*4)
-// to guard against malformed dimensions triggering huge allocations.
-// 512 MiB leaves headroom over the practical PAA maximum (8192x8192 RGBA8 = 256 MiB).
-const maxDecodedMipBytes = 512 << 20
 
 // remainingBytes reports how many bytes remain to be read when r is seekable.
 // All decode paths wrap their reader with ensureSeeker first,
@@ -163,14 +170,6 @@ func readGGATTags(r io.Reader) (map[string][]byte, error) {
 	}
 
 	return tags, nil
-}
-
-// firstMipTags stores only the GGAT data required to decode the first mip.
-type firstMipTags struct {
-	offsets     [maxSFFOOffsets]uint32
-	offsetCount int
-	swizzle     [4]byte
-	hasSwizzle  bool
 }
 
 // readFirstMipTags parses the SFFO offsets and optional ZIWS tag

@@ -49,15 +49,6 @@ func ResolveTexConvert(name string, cfg TexConvertConfig) (TextureHint, bool) {
 	return TextureHint{}, false
 }
 
-// assetBaseName returns the filename after the last separator, independent of host OS.
-func assetBaseName(name string) string {
-	if separator := strings.LastIndexAny(name, `/\`); separator >= 0 {
-		return name[separator+1:]
-	}
-
-	return name
-}
-
 // ResolveTexConvertDefault resolves using the current default config.
 // It returns an error if the default config failed to load or initialize.
 func ResolveTexConvertDefault(name string) (TextureHint, bool, error) {
@@ -85,6 +76,15 @@ func ResolveOrFallback(name, fallbackSuffix string, cfg TexConvertConfig) (strin
 	}
 
 	return "", TextureHint{}, false
+}
+
+// assetBaseName returns the filename after the last separator, independent of host OS.
+func assetBaseName(name string) string {
+	if separator := strings.LastIndexAny(name, `/\`); separator >= 0 {
+		return name[separator+1:]
+	}
+
+	return name
 }
 
 // wildcardMatch matches patterns with '*' and '?' against s (case-insensitive).
