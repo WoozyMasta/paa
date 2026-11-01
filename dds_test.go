@@ -79,7 +79,7 @@ func TestCompressDirectMipPropagatesLZOFailure(t *testing.T) {
 	compressed, useLZO, err := compressDirectMip(
 		make([]byte, 16),
 		&EncodeOptions{LZOLevel: 9},
-		func(src, dst []byte, opts *lzo.CompressOptions) ([]byte, error) {
+		func(_, _ []byte, opts *lzo.CompressOptions) ([]byte, error) {
 			called = true
 
 			if opts == nil || opts.Level != 9 {

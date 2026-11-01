@@ -25,9 +25,8 @@ const (
 var (
 	// mainFlowFixture caches the expensive main-flow benchmark fixture.
 	mainFlowFixture *mainFlowBenchFixture
-	// mainFlowFixtureErr retains any error encountered while building the fixture.
-	mainFlowFixtureErr error
-
+	// errMainFlowFixture retains any error encountered while building the fixture.
+	errMainFlowFixture error
 	// mainFlowSinkImage prevents decoded images from being optimized away.
 	mainFlowSinkImage image.Image
 	// mainFlowSinkSize prevents encoded lengths from being optimized away.
@@ -331,12 +330,12 @@ func buildMainFlowBenchFixture() (*mainFlowBenchFixture, error) {
 func requireMainFlowBenchFixture(b *testing.B) *mainFlowBenchFixture {
 	b.Helper()
 
-	if mainFlowFixture == nil && mainFlowFixtureErr == nil {
-		mainFlowFixture, mainFlowFixtureErr = buildMainFlowBenchFixture()
+	if mainFlowFixture == nil && errMainFlowFixture == nil {
+		mainFlowFixture, errMainFlowFixture = buildMainFlowBenchFixture()
 	}
 
-	if mainFlowFixtureErr != nil {
-		b.Fatalf("build benchmark fixture: %v", mainFlowFixtureErr)
+	if errMainFlowFixture != nil {
+		b.Fatalf("build benchmark fixture: %v", errMainFlowFixture)
 	}
 
 	return mainFlowFixture

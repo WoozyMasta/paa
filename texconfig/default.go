@@ -10,7 +10,7 @@ var (
 	defaultTexConvertOnce sync.Once        // Ensures the default config is initialized only once.
 	defaultTexConvertMu   sync.RWMutex     // Protects access to the default config.
 	defaultTexConvertCfgv TexConvertConfig // The default config.
-	defaultTexConvertErr  error            // The error if the default config fails to load.
+	errDefaultTexConvert  error            // The error if the default config fails to load.
 )
 
 // DefaultTexConvertConfig returns the current default config.
@@ -21,7 +21,7 @@ func DefaultTexConvertConfig() (TexConvertConfig, error) {
 
 	defer defaultTexConvertMu.RUnlock()
 
-	return defaultTexConvertCfgv.Clone(), defaultTexConvertErr
+	return defaultTexConvertCfgv.Clone(), errDefaultTexConvert
 }
 
 // SetDefaultTexConvertConfig replaces the global default config.
@@ -31,7 +31,7 @@ func SetDefaultTexConvertConfig(cfg TexConvertConfig) {
 	defaultTexConvertMu.Lock()
 
 	defaultTexConvertCfgv = cfg.Clone()
-	defaultTexConvertErr = nil
+	errDefaultTexConvert = nil
 	defaultTexConvertMu.Unlock()
 }
 
@@ -53,5 +53,5 @@ func initDefaultTexConvert() {
 	defer defaultTexConvertMu.Unlock()
 
 	defaultTexConvertCfgv = defaultTexConvertConfig()
-	defaultTexConvertErr = nil
+	errDefaultTexConvert = nil
 }

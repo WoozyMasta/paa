@@ -25,19 +25,18 @@ func TestMipMapImageRequiresExactPayloadSize(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			payload := make([]byte, tt.size)
-			mip := &MipMap{Data: payload, Type: tt.format, Width: 2, Height: 2}
+			payload := make([]byte, tt.size+1)
+			mip := &MipMap{Data: payload[:tt.size], Type: tt.format, Width: 2, Height: 2}
 
 			if _, err := mip.Image(); err != nil {
 				t.Fatalf("Image() with exact payload: %v", err)
 			}
 
-			mip.Data = payload[:len(payload)-1]
+			mip.Data = payload[:tt.size-1]
 			if img, err := mip.Image(); !errors.Is(err, ErrInsufficientData) || img != nil {
 				t.Fatalf("Image() with short payload = (%v, %v), want (nil, ErrInsufficientData)", img, err)
 			}
 
-			payload = append(payload, 0)
 			mip.Data = payload
 
 			if img, err := mip.Image(); !errors.Is(err, ErrInsufficientData) || img != nil {
@@ -63,13 +62,14 @@ func TestDecodePixelFormatRequiresExactPayloadSize(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			img := image.NewNRGBA(image.Rect(0, 0, 2, 2))
-			payload := make([]byte, tt.size)
+			payload := make([]byte, tt.size+1)
+			exactPayload := payload[:tt.size]
 
-			if err := decodePixelFormat(tt.format, payload, 2, 2, img); err != nil {
+			if err := decodePixelFormat(tt.format, exactPayload, 2, 2, img); err != nil {
 				t.Fatalf("decodePixelFormat() with exact payload: %v", err)
 			}
 
-			for _, malformed := range [][]byte{payload[:len(payload)-1], append(payload, 0)} {
+			for _, malformed := range [][]byte{exactPayload[:len(exactPayload)-1], payload} {
 				if err := decodePixelFormat(tt.format, malformed, 2, 2, img); !errors.Is(err, ErrInsufficientData) {
 					t.Fatalf("decodePixelFormat() with %d bytes = %v, want ErrInsufficientData", len(malformed), err)
 				}
