@@ -37,7 +37,9 @@ func TestMipMapImageRequiresExactPayloadSize(t *testing.T) {
 				t.Fatalf("Image() with short payload = (%v, %v), want (nil, ErrInsufficientData)", img, err)
 			}
 
-			mip.Data = append(payload, 0)
+			payload = append(payload, 0)
+			mip.Data = payload
+
 			if img, err := mip.Image(); !errors.Is(err, ErrInsufficientData) || img != nil {
 				t.Fatalf("Image() with oversized payload = (%v, %v), want (nil, ErrInsufficientData)", img, err)
 			}

@@ -241,7 +241,7 @@ func genMaskPalette() image.Image {
 	for y := range testImgSize {
 		for x := range testImgSize {
 			pi := ((y / cell) * 4) + (x / cell)
-			pi = pi % len(palette)
+			pi %= len(palette)
 			img.SetNRGBA(x, y, palette[pi])
 		}
 	}

@@ -121,7 +121,7 @@ func TestAutoReduceIfNeededMatchesFullMipChain(t *testing.T) {
 
 			autoReduce := true
 			hint := texconfig.TextureHint{AutoReduce: &autoReduce, LimitSize: tt.limit}
-			got := autoReduceIfNeeded(img, hint, texconfig.TexConvertConfig{})
+			got := autoReduceIfNeeded(img, &hint, texconfig.TexConvertConfig{})
 
 			var want image.Image = img
 
@@ -178,7 +178,7 @@ func TestAutoReduceIfNeededNoOpCases(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := autoReduceIfNeeded(img, tt.hint, tt.cfg); got != img {
+			if got := autoReduceIfNeeded(img, &tt.hint, tt.cfg); got != img {
 				t.Fatal("autoReduceIfNeeded changed image for a no-op case")
 			}
 		})
@@ -207,7 +207,7 @@ func TestAutoReduceIfNeededPreservesSRGBSelection(t *testing.T) {
 		DynRange:   &dynRange,
 		LimitSize:  4,
 	}
-	got := autoReduceIfNeeded(img, hint, texconfig.TexConvertConfig{UseSRGBFromDynRange: true})
+	got := autoReduceIfNeeded(img, &hint, texconfig.TexConvertConfig{UseSRGBFromDynRange: true})
 	want := bcn.GenerateMipmapsN(img, 2, true)[1]
 
 	if !bytes.Equal(got.(*image.NRGBA).Pix, want.Pix) {

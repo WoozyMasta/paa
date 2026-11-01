@@ -35,14 +35,16 @@ func ResolveTexConvert(name string, cfg TexConvertConfig) (TextureHint, bool) {
 	base := assetBaseName(name)
 	lower := strings.ToLower(base)
 
-	for _, hint := range cfg.Hints {
+	for i := range cfg.Hints {
+		hint := &cfg.Hints[i]
 		pattern := strings.ToLower(hint.Pattern)
+
 		if pattern == "" {
 			continue
 		}
 
 		if wildcardMatch(pattern, lower) {
-			return hint, true
+			return *hint, true
 		}
 	}
 

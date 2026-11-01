@@ -56,12 +56,12 @@ func EncodeWithTexConfigOptions(
 		return EncodeWithOptions(w, img, opts)
 	}
 
-	skipSwizzle := shouldSkipSwizzle(img, hint)
+	skipSwizzle := shouldSkipSwizzle(img, &hint)
 	if !skipSwizzle {
-		img = promoteAlphaFromRGBIfNeeded(img, hint)
+		img = promoteAlphaFromRGBIfNeeded(img, &hint)
 	}
 
-	img = autoReduceIfNeeded(img, hint, cfg)
+	img = autoReduceIfNeeded(img, &hint, cfg)
 
 	opts, err := EncodeOptionsFromHint(img, hint, cfg, skipSwizzle)
 	if err != nil {
@@ -106,6 +106,8 @@ func EncodeWithFallback(w io.Writer, img image.Image, name, fallbackSuffix strin
 // EncodeOptionsFromHint converts a resolved TexConvert hint into EncodeOptions.
 // If skipSwizzle is true, the hint's channel swizzle is not applied to pixel data;
 // a corresponding ZIWS tag is still set when the hint requires one.
+//
+//nolint:gocritic // hugeParam: Preserve the established value-based public API.
 func EncodeOptionsFromHint(
 	img image.Image,
 	hint texconfig.TextureHint,
@@ -123,7 +125,7 @@ func EncodeOptionsFromHint(
 		}
 	}
 
-	paxType, err := selectPaxType(stats, hint)
+	paxType, err := selectPaxType(stats, &hint)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +179,7 @@ func EncodeOptionsFromHint(
 	}
 
 	// Apply GALF.
-	if isDetailHint(hint) {
+	if isDetailHint(&hint) {
 		opts.WriteGALF = true
 		opts.GALFValue = 2
 	}
@@ -277,7 +279,7 @@ func scanAlpha(img image.Image) alphaStats {
 }
 
 // selectPaxType selects the PaxType based on the alpha channel and the hint.
-func selectPaxType(stats alphaStats, hint texconfig.TextureHint) (PaxType, error) {
+func selectPaxType(stats alphaStats, hint *texconfig.TextureHint) (PaxType, error) {
 	switch hint.Format {
 	// Default format.
 	case texconfig.TexFormatDefault:
@@ -322,7 +324,7 @@ func selectPaxType(stats alphaStats, hint texconfig.TextureHint) (PaxType, error
 }
 
 // autoReduceIfNeeded reduces the image if the hint requires it.
-func autoReduceIfNeeded(img image.Image, hint texconfig.TextureHint, cfg texconfig.TexConvertConfig) image.Image {
+func autoReduceIfNeeded(img image.Image, hint *texconfig.TextureHint, cfg texconfig.TexConvertConfig) image.Image {
 	if cfg.DisableAutoReduce || hint.AutoReduce == nil || !*hint.AutoReduce {
 		return img
 	}
@@ -443,7 +445,7 @@ func mergeBCnOptions(dst *bcn.EncodeOptions, override *bcn.EncodeOptions) *bcn.E
 }
 
 // shouldSkipSwizzle checks if the swizzle should be skipped.
-func shouldSkipSwizzle(img image.Image, hint texconfig.TextureHint) bool {
+func shouldSkipSwizzle(img image.Image, hint *texconfig.TextureHint) bool {
 	if hint.Swizzle.IsIdentity() {
 		return false
 	}
@@ -458,7 +460,7 @@ func shouldSkipSwizzle(img image.Image, hint texconfig.TextureHint) bool {
 }
 
 // isDetailHint checks if the hint is a detail hint.
-func isDetailHint(hint texconfig.TextureHint) bool {
+func isDetailHint(hint *texconfig.TextureHint) bool {
 	switch hint.ClassName {
 	case "detail", "detail_short":
 		return true
@@ -469,7 +471,7 @@ func isDetailHint(hint texconfig.TextureHint) bool {
 }
 
 // promoteAlphaFromRGBIfNeeded promotes the alpha channel from the RGB channel if needed.
-func promoteAlphaFromRGBIfNeeded(img image.Image, hint texconfig.TextureHint) image.Image {
+func promoteAlphaFromRGBIfNeeded(img image.Image, hint *texconfig.TextureHint) image.Image {
 	if !usesAlphaForRGB(hint.Swizzle) {
 		return img
 	}
