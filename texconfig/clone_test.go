@@ -136,6 +136,46 @@ func TestDefaultTexConvertConfigReturnsIndependentClone(t *testing.T) {
 	}
 }
 
+// TestDefaultTexConvertConfigPreservesClassInheritance checks source class metadata.
+func TestDefaultTexConvertConfigPreservesClassInheritance(t *testing.T) {
+	cfg, err := DefaultTexConvertConfig()
+	if err != nil {
+		t.Fatalf("DefaultTexConvertConfig() error = %v", err)
+	}
+
+	tests := []struct {
+		name    string
+		pattern string
+		extends string
+	}{
+		{name: "detail short", pattern: "*_dt.*", extends: "detail"},
+		{name: "normal map short", pattern: "*_no.*", extends: "normalmap"},
+		{name: "normal map uncompressed", pattern: "*_noex.*", extends: "normalmap"},
+		{name: "normal map HQ fade", pattern: "*_nofhq.*", extends: "normalmap_hq"},
+		{name: "normal map fade uncompressed", pattern: "*_nofex.*", extends: "normalmapFade"},
+		{name: "normal map specular uncompressed", pattern: "*_nsex.*", extends: "normalmap_spec"},
+		{name: "normal map specular HQ", pattern: "*_nshq.*", extends: "normalmap_hq"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, hint := range cfg.Hints {
+				if hint.Pattern != tt.pattern {
+					continue
+				}
+
+				if hint.Extends != tt.extends {
+					t.Fatalf("hint %q extends %q, want %q", tt.pattern, hint.Extends, tt.extends)
+				}
+
+				return
+			}
+
+			t.Fatalf("default config has no hint for %q", tt.pattern)
+		})
+	}
+}
+
 // cloneTestBoolPointer returns a pointer to an independent bool value.
 func cloneTestBoolPointer(value bool) *bool {
 	return &value

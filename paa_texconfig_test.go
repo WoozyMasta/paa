@@ -383,7 +383,7 @@ func genPR() image.Image {
 			r := uint8((x * 255) / (testImgSize - 1))
 			g := uint8(((x + y) * 255) / (2 * (testImgSize - 1)))
 			b := uint8((y * 255) / (testImgSize - 1))
-			a := uint8((255 - r + b) / 2)
+			a := (255 - r + b) / 2
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
 		}
 	}
@@ -401,22 +401,6 @@ func genSky() image.Image {
 			g := uint8(80 + t*60)
 			b := uint8(160 + t*80)
 			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: 255})
-		}
-	}
-
-	return img
-}
-
-// genThermal creates a channel gradient with derived alpha for thermal tests.
-func genThermal() image.Image {
-	img := image.NewNRGBA(image.Rect(0, 0, testImgSize, testImgSize))
-	for y := range testImgSize {
-		for x := range testImgSize {
-			r := uint8((x * 255) / (testImgSize - 1))
-			g := uint8((y * 255) / (testImgSize - 1))
-			b := uint8(((x + y) * 255) / (2 * (testImgSize - 1)))
-			a := uint8((255 - r + g) / 2)
-			img.SetNRGBA(x, y, color.NRGBA{R: r, G: g, B: b, A: a})
 		}
 	}
 

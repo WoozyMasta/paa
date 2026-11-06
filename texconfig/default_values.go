@@ -170,6 +170,7 @@ func defaultTexConvertConfig() TexConvertConfig {
 			},
 			{
 				ClassName:    "detail_short",
+				Extends:      "detail",
 				Pattern:      "*_dt.*",
 				Format:       TexFormatDXT1,
 				EnableDXT:    boolPtr(true),
@@ -187,6 +188,7 @@ func defaultTexConvertConfig() TexConvertConfig {
 			},
 			{
 				ClassName:    "normalmap_short",
+				Extends:      "normalmap",
 				Pattern:      "*_no.*",
 				Format:       TexFormatDXT1,
 				EnableDXT:    boolPtr(true),
@@ -197,6 +199,7 @@ func defaultTexConvertConfig() TexConvertConfig {
 			},
 			{
 				ClassName:    "normalmap_uncompressed",
+				Extends:      "normalmap",
 				Pattern:      "*_noex.*",
 				Format:       TexFormatARGB4444,
 				EnableDXT:    boolPtr(false),
@@ -232,6 +235,7 @@ func defaultTexConvertConfig() TexConvertConfig {
 			},
 			{
 				ClassName:    "normalmap_hq_fade",
+				Extends:      "normalmap_hq",
 				Pattern:      "*_nofhq.*",
 				Format:       TexFormatDXT5,
 				Swizzle:      swizzle("1-A", "G", "B", "1-R"),
@@ -249,6 +253,7 @@ func defaultTexConvertConfig() TexConvertConfig {
 			},
 			{
 				ClassName:    "normalmapFade_uncompressed",
+				Extends:      "normalmapFade",
 				Pattern:      "*_nofex.*",
 				Format:       TexFormatARGB4444,
 				EnableDXT:    boolPtr(false),
@@ -276,6 +281,7 @@ func defaultTexConvertConfig() TexConvertConfig {
 			},
 			{
 				ClassName:    "normalmap_spec_uncompressed",
+				Extends:      "normalmap_spec",
 				Pattern:      "*_nsex.*",
 				Format:       TexFormatARGB4444,
 				EnableDXT:    boolPtr(false),
@@ -285,6 +291,7 @@ func defaultTexConvertConfig() TexConvertConfig {
 			},
 			{
 				ClassName:    "normalmap_spec_hq",
+				Extends:      "normalmap_hq",
 				Pattern:      "*_nshq.*",
 				Format:       TexFormatDXT5,
 				Swizzle:      swizzle("1-A", "G", "B", "1-R"),
