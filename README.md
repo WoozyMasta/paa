@@ -18,6 +18,7 @@ for choosing formats and swizzles during encoding.
 * Mipmap support; LZO and LZSS decompression for mip data
 * Optional registration with `image` via `paa/img`
 * TexConvert.cfg‑style resolution via `texconfig` (suffix → format/swizzle/etc.)
+* Read, write and build `texHeaders.bin` indexes with `texheaders`
 
 ## Installation
 

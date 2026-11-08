@@ -14,6 +14,16 @@ and this project adheres to [Semantic Versioning][].
 ### Removed
 -->
 
+## Unreleased
+
+### Added
+
+* Integrate the `texheaders` package for `texHeaders.bin` operations.
+
+### Changed
+
+* Preserve source class inheritance in built-in TexConvert hints.
+
 ## [0.6.0][] - 2026-10-20
 
 ### Added
