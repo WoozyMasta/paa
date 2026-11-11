@@ -14,7 +14,7 @@ import (
 type Metadata struct {
 	// Taggs stores raw GGAT entries by 4-byte key.
 	Taggs map[string][]byte
-	// MipHeaders stores mip offset and dimensions from SFFO.
+	// MipHeaders stores each mip's file offset, dimensions, encoded payload size, and DXT LZO flag.
 	MipHeaders []MipHeader
 	// Type is texture pax type from file header.
 	Type PaxType
@@ -23,7 +23,7 @@ type Metadata struct {
 // MetadataHeaders contains compact metadata for header-oriented pipelines.
 // It avoids retaining full GGAT map and keeps only commonly used tags.
 type MetadataHeaders struct {
-	// MipHeaders stores mip offset and dimensions from SFFO.
+	// MipHeaders stores each mip's file offset, dimensions, encoded payload size, and DXT LZO flag.
 	MipHeaders []MipHeader
 	// Type is texture pax type from file header.
 	Type PaxType
@@ -49,6 +49,10 @@ type MipHeader struct {
 	Height uint16
 	// Width is the width of the mip.
 	Width uint16
+	// EncodedSize is the stored payload length, or zero when not collected.
+	EncodedSize uint32
+	// LZO reports the additional compression flag on a DXT mip.
+	LZO bool
 }
 
 // DecodeMetadata reads PAA metadata without decoding mip payload bytes.
@@ -335,11 +339,22 @@ func (d *Decoder) DecodeMetadataHeaders(r io.Reader) (MetadataHeaders, error) {
 			continue
 		}
 
-		if isDXTPaxType(pType) && (w&0x8000) != 0 {
+		lzo := isDXTPaxType(pType) && (w&0x8000) != 0
+		if lzo {
 			w &= 0x7FFF
 		}
 
-		d.mipHeaders = append(d.mipHeaders, MipHeader{Width: w, Height: h, Offset: offset})
+		var size [3]byte
+
+		if _, err := io.ReadFull(r, size[:]); err != nil {
+			return MetadataHeaders{}, err
+		}
+
+		d.mipHeaders = append(d.mipHeaders, MipHeader{
+			Width: w, Height: h, Offset: offset,
+			EncodedSize: uint32(size[0]) | uint32(size[1])<<8 | uint32(size[2])<<16,
+			LZO:         lzo,
+		})
 	}
 
 	headers.MipHeaders = d.mipHeaders
@@ -391,14 +406,23 @@ func readMipHeadersByOffsets(r io.Reader, seeker io.Seeker, pType PaxType, offse
 			continue
 		}
 
-		if isDXTPaxType(pType) && (w&0x8000) != 0 {
+		lzo := isDXTPaxType(pType) && (w&0x8000) != 0
+		if lzo {
 			w &= 0x7FFF
 		}
 
+		var size [3]byte
+
+		if _, err := io.ReadFull(r, size[:]); err != nil {
+			return nil, err
+		}
+
 		headers = append(headers, MipHeader{
-			Width:  w,
-			Height: h,
-			Offset: offset,
+			Width:       w,
+			Height:      h,
+			Offset:      offset,
+			EncodedSize: uint32(size[0]) | uint32(size[1])<<8 | uint32(size[2])<<16,
+			LZO:         lzo,
 		})
 	}
 

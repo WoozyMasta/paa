@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning][].
 ### Added
 
 * Integrate the `texheaders` package for `texHeaders.bin` operations.
+* Expose each mip’s stored payload size
+  and DXT LZO state through MipHeader metadata.
 
 ### Changed
 

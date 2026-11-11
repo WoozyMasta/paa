@@ -472,9 +472,9 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 			h16 := uint16(mips[i].h)
 
 			meta.MipHeaders = append(meta.MipHeaders, MipHeader{
-				Offset: offset,
-				Width:  w16,
-				Height: h16,
+				Offset: offset, Width: w16, Height: h16,
+				EncodedSize: uint32(len(mips[i].data)), //nolint:gosec // Range-checked above.
+				LZO:         mips[i].useLZ,
 			})
 		}
 	}
