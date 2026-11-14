@@ -66,7 +66,7 @@ func BenchmarkMainFlowEncode(b *testing.B) {
 	b.SetBytes(int64(len(f.img.Pix)))
 	b.ResetTimer()
 
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		buf.Reset()
 
 		if err := EncodeWithOptions(&buf, f.img, f.encodeOpts); err != nil {
@@ -85,7 +85,7 @@ func BenchmarkMainFlowDecode(b *testing.B) {
 	b.SetBytes(int64(len(f.encodedPAA)))
 	b.ResetTimer()
 
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		img, err := Decode(bytes.NewReader(f.encodedPAA))
 		if err != nil {
 			b.Fatalf("decode: %v", err)
@@ -107,7 +107,7 @@ func BenchmarkMainFlowRoundTrip(b *testing.B) {
 	b.SetBytes(int64(len(f.img.Pix)))
 	b.ResetTimer()
 
-	for b.Loop() {
+	for i := 0; i < b.N; i++ {
 		buf.Reset()
 
 		if err := EncodeWithOptions(&buf, f.img, f.encodeOpts); err != nil {
@@ -133,7 +133,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			meta, err := DecodeMetadata(bytes.NewReader(f.encodedPAA))
 			if err != nil {
 				b.Fatalf("decode metadata: %v", err)
@@ -148,7 +148,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			meta, err := DecodeMetadataHeaders(bytes.NewReader(f.encodedPAA))
 			if err != nil {
 				b.Fatalf("decode metadata headers: %v", err)
@@ -163,7 +163,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			meta, err := DecodeMetadataBytes(f.encodedPAA)
 			if err != nil {
 				b.Fatalf("decode metadata bytes: %v", err)
@@ -178,7 +178,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			meta, err := DecodeMetadataHeadersBytes(f.encodedPAA)
 			if err != nil {
 				b.Fatalf("decode metadata headers bytes: %v", err)
@@ -195,7 +195,7 @@ func BenchmarkMainFlowMetadataDecode(b *testing.B) {
 		b.SetBytes(int64(len(f.encodedPAA)))
 		b.ResetTimer()
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			meta, err := dec.DecodeMetadataHeaders(bytes.NewReader(f.encodedPAA))
 			if err != nil {
 				b.Fatalf("decode metadata headers: %v", err)
@@ -220,7 +220,7 @@ func BenchmarkEncoderReuse(b *testing.B) {
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReuseImg.Pix)))
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			buf.Reset()
 
 			if err := EncodeWithOptions(&buf, benchReuseImg, opts); err != nil {
@@ -240,7 +240,7 @@ func BenchmarkEncoderReuse(b *testing.B) {
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReuseImg.Pix)))
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			buf.Reset()
 
 			if err := enc.EncodeWithOptions(&buf, benchReuseImg, opts); err != nil {
@@ -263,7 +263,7 @@ func BenchmarkDecoderReuse(b *testing.B) {
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReusePAA)))
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			img, err := DecodeWithOptions(bytes.NewReader(benchReusePAA), opts)
 			if err != nil {
 				b.Fatal(err)
@@ -279,7 +279,7 @@ func BenchmarkDecoderReuse(b *testing.B) {
 		b.ReportAllocs()
 		b.SetBytes(int64(len(benchReusePAA)))
 
-		for b.Loop() {
+		for i := 0; i < b.N; i++ {
 			img, err := dec.DecodeWithOptions(bytes.NewReader(benchReusePAA), opts)
 			if err != nil {
 				b.Fatal(err)
