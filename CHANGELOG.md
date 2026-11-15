@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning][].
 
 * Preserve source class inheritance in built-in TexConvert hints.
 
+### Fixed
+
+* Allow direct DDS/KTX export of raw mip payloads larger than the PAA limit.
+
 ## [0.6.0][] - 2026-10-20
 
 ### Added

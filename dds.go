@@ -157,11 +157,10 @@ func paaDirectMipChain(p *PAA) (bcn.Format, int, int, [][]byte, error) {
 
 	width := int(base.Width)
 	height := int(base.Height)
-	mips := make([][]byte, 0, len(p.MipMaps))
-	blocks := make([]mipBlock, 0, len(p.MipMaps))
+	mips := make([][]byte, len(p.MipMaps))
 	mw, mh := width, height
 
-	for _, mm := range p.MipMaps {
+	for i, mm := range p.MipMaps {
 		if mm == nil {
 			return bcn.FormatUnknown, 0, 0, nil, ErrNilMipMap
 		}
@@ -187,7 +186,8 @@ func paaDirectMipChain(p *PAA) (bcn.Format, int, int, [][]byte, error) {
 			return bcn.FormatUnknown, 0, 0, nil, ErrInsufficientData
 		}
 
-		blocks = append(blocks, mipBlock{data: mm.Data, w: mw, h: mh})
+		mips[i] = mm.Data
+
 		if mw > 1 {
 			mw >>= 1
 		}
@@ -195,14 +195,6 @@ func paaDirectMipChain(p *PAA) (bcn.Format, int, int, [][]byte, error) {
 		if mh > 1 {
 			mh >>= 1
 		}
-	}
-
-	if err := validateMipBlocks(p.Type, blocks); err != nil {
-		return bcn.FormatUnknown, 0, 0, nil, err
-	}
-
-	for _, block := range blocks {
-		mips = append(mips, block.data)
 	}
 
 	return format, width, height, mips, nil

@@ -72,6 +72,55 @@ func TestDirectExportRejectsNonCanonicalMipDimensions(t *testing.T) {
 	}
 }
 
+// TestDirectExportAllowsMipPayloadAbovePAALimit verifies export accepts an unpacked DXT mip
+// whose raw data exceeds the 24-bit PAA stored-payload limit.
+func TestDirectExportAllowsMipPayloadAbovePAALimit(t *testing.T) {
+	const size = 4096
+
+	data := make([]byte, expectedMipSize(PaxDXT5, size, size))
+	if len(data) <= 0xFFFFFF {
+		t.Fatalf("test mip payload size = %d, want greater than 0xFFFFFF", len(data))
+	}
+
+	p := &PAA{
+		Type: PaxDXT5,
+		MipMaps: []*MipMap{
+			{
+				Type:   PaxDXT5,
+				Width:  size,
+				Height: size,
+				Data:   data,
+			},
+		},
+	}
+
+	dds, err := p.ToDDS()
+	if err != nil {
+		t.Fatalf("ToDDS: %v", err)
+	}
+
+	if len(dds.Faces) != 1 || len(dds.Faces[0].Mipmaps) != 1 {
+		t.Fatalf("DDS mip shape = %d faces, want 1 face with 1 mip", len(dds.Faces))
+	}
+
+	if len(dds.Faces[0].Mipmaps[0]) != len(data) {
+		t.Fatalf("DDS mip payload size = %d, want %d", len(dds.Faces[0].Mipmaps[0]), len(data))
+	}
+
+	ktx, err := p.ToKTX()
+	if err != nil {
+		t.Fatalf("ToKTX: %v", err)
+	}
+
+	if len(ktx.Faces) != 1 || len(ktx.Faces[0].Mipmaps) != 1 {
+		t.Fatalf("KTX mip shape = %d faces, want 1 face with 1 mip", len(ktx.Faces))
+	}
+
+	if len(ktx.Faces[0].Mipmaps[0]) != len(data) {
+		t.Fatalf("KTX mip payload size = %d, want %d", len(ktx.Faces[0].Mipmaps[0]), len(data))
+	}
+}
+
 // TestCompressDirectMipPropagatesLZOFailure preserves errors from the compressor.
 func TestCompressDirectMipPropagatesLZOFailure(t *testing.T) {
 	wantErr := errors.New("injected LZO failure")
