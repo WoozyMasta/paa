@@ -34,7 +34,7 @@ var (
 	ErrLZSSDecompress = errors.New("paa: LZSS decompression failed")
 	// ErrDXTDecode is returned when DXT decode failed.
 	ErrDXTDecode = errors.New("paa: DXT decode failed")
-	// ErrInvalidDimensions is returned when the dimensions exceed the PAA uint16 range (0-65535).
+	// ErrInvalidDimensions is returned when mip dimensions are zero or outside the supported PAA range.
 	ErrInvalidDimensions = errors.New("paa: dimensions exceed PAA uint16 range (0-65535)")
 	// ErrMipDataTooLarge is returned when one mip payload exceeds 24-bit size field capacity.
 	ErrMipDataTooLarge = errors.New("paa: mip payload exceeds 24-bit size field")

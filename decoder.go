@@ -116,6 +116,9 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 	}
 
 	height := int(h)
+	if err := validateMipDimensions(paxType, width, height); err != nil {
+		return nil, false, err
+	}
 
 	if err := checkMipBudget(width, height); err != nil {
 		return nil, false, err

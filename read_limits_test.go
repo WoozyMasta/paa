@@ -121,6 +121,45 @@ func TestReadMipMapWithLimitRejectsBeforePayloadAllocation(t *testing.T) {
 	}
 }
 
+// TestDecodeRejectsZeroWidthAfterLZOMask ensures invalid dimensions fail before payload allocation.
+func TestDecodeRejectsZeroWidthAfterLZOMask(t *testing.T) {
+	var sffo [maxSFFOBytes]byte
+
+	const mipOffset = 2 + 12 + maxSFFOBytes + 4
+
+	binary.LittleEndian.PutUint32(sffo[:4], uint32(mipOffset))
+
+	data := paaWithSFFO(sffo[:])
+
+	var mip [8]byte
+
+	binary.LittleEndian.PutUint16(mip[:2], 0x8000)
+	binary.LittleEndian.PutUint16(mip[2:4], 4)
+
+	mip[4] = 1
+	data = append(data, mip[:]...)
+
+	if _, err := DecodeConfig(bytes.NewReader(data)); !errors.Is(err, ErrInvalidDimensions) {
+		t.Fatalf("DecodeConfig error = %v, want %v", err, ErrInvalidDimensions)
+	}
+
+	if _, err := Decode(bytes.NewReader(data)); !errors.Is(err, ErrInvalidDimensions) {
+		t.Fatalf("Decode error = %v, want %v", err, ErrInvalidDimensions)
+	}
+
+	dec := NewDecoder()
+	if _, err := dec.Decode(bytes.NewReader(data)); !errors.Is(err, ErrInvalidDimensions) {
+		t.Fatalf("Decoder.Decode error = %v, want %v", err, ErrInvalidDimensions)
+	}
+
+	if len(dec.payload) != 0 || len(dec.raw) != 0 {
+		t.Fatalf(
+			"decoder buffers allocated before rejecting dimensions: payload=%d raw=%d",
+			len(dec.payload), len(dec.raw),
+		)
+	}
+}
+
 // TestReadFirstMipTags checks the optimized first-mip tag parser.
 func TestReadFirstMipTags(t *testing.T) {
 	var sffo [64]byte

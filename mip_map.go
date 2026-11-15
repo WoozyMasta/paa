@@ -84,6 +84,9 @@ func readMipMapWithLimit(r io.Reader, paxType PaxType, rawLimit int) (*MipMap, e
 	}
 
 	height := h
+	if err := validateMipDimensions(paxType, int(width), int(height)); err != nil {
+		return nil, err
+	}
 
 	if err := checkMipBudget(int(width), int(height)); err != nil {
 		return nil, err

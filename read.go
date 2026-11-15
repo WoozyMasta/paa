@@ -272,6 +272,10 @@ func readFirstMipHeader(r io.Reader) (uint16, uint16, error) {
 			w &= 0x7FFF
 		}
 
+		if err := validateMipDimensions(pType, int(w), int(h)); err != nil {
+			return 0, 0, err
+		}
+
 		return w, h, nil
 	}
 
