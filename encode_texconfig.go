@@ -37,6 +37,10 @@ func EncodeWithTexConfigOptions(
 	cfg texconfig.TexConvertConfig,
 	override *EncodeOptions,
 ) error {
+	if _, _, err := validateImageBounds(img); err != nil {
+		return err
+	}
+
 	hint, ok := texconfig.Resolve(name, cfg)
 	if !ok {
 		opts := &EncodeOptions{}
@@ -114,6 +118,10 @@ func EncodeOptionsFromHint(
 	cfg texconfig.TexConvertConfig,
 	skipSwizzle bool,
 ) (*EncodeOptions, error) {
+	if _, _, err := validateImageBounds(img); err != nil {
+		return nil, err
+	}
+
 	stats := scanAlpha(img)
 
 	if hint.EnableDXT != nil && !*hint.EnableDXT {

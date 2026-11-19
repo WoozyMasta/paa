@@ -100,6 +100,47 @@ func TestEncodeWithTexConfigFormats(t *testing.T) {
 	}
 }
 
+// TestTexConfigEncodingRejectsInvalidImagesBeforeProcessing checks nil and typed-nil inputs.
+func TestTexConfigEncodingRejectsInvalidImagesBeforeProcessing(t *testing.T) {
+	autoReduce := true
+	hint := texconfig.TextureHint{
+		Pattern:    "*_co.*",
+		AutoReduce: &autoReduce,
+		LimitSize:  4,
+	}
+	cfg := texconfig.TexConvertConfig{Hints: []texconfig.TextureHint{hint}}
+
+	if _, ok := texconfig.Resolve("texture_co.paa", cfg); !ok {
+		t.Fatal("test TexConfig did not resolve the auto-reduce hint")
+	}
+
+	tests := []struct {
+		name string
+		img  image.Image
+	}{
+		{name: "nil", img: nil},
+		{name: "typed nil", img: (*image.NRGBA)(nil)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+
+			if err := EncodeWithTexConfig(&out, tt.img, "texture_co.paa", cfg); !errors.Is(err, ErrInvalidDimensions) {
+				t.Fatalf("EncodeWithTexConfig error = %v, want %v", err, ErrInvalidDimensions)
+			}
+
+			if out.Len() != 0 {
+				t.Fatalf("EncodeWithTexConfig wrote %d bytes before rejecting the image", out.Len())
+			}
+
+			if _, err := EncodeOptionsFromHint(tt.img, hint, cfg, false); !errors.Is(err, ErrInvalidDimensions) {
+				t.Fatalf("EncodeOptionsFromHint error = %v, want %v", err, ErrInvalidDimensions)
+			}
+		})
+	}
+}
+
 // TestAutoReduceIfNeededMatchesFullMipChain compares selected pixels with full generation.
 func TestAutoReduceIfNeededMatchesFullMipChain(t *testing.T) {
 	for _, tt := range []struct {

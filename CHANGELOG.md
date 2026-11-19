@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning][].
 
 * Allow direct DDS/KTX export of raw mip payloads larger than the PAA limit.
 * Reject mip headers with zero dimensions after masking the DXT LZO width flag.
+* Reject invalid images before TexConfig preprocessing.
 
 ## [0.6.0][] - 2026-10-20
 
