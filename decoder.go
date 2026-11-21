@@ -13,7 +13,6 @@ import (
 
 	"github.com/woozymasta/bcn"
 	"github.com/woozymasta/lzo"
-	"github.com/woozymasta/lzss"
 )
 
 // Decoder decodes the first mip level of PAA streams while reusing internal buffers across calls,
@@ -184,23 +183,15 @@ func (d *Decoder) readMipImage(r io.Reader, paxType PaxType, opts *DecodeOptions
 
 		raw = dec
 
-	case storedSize == expectedRaw:
-		raw = d.payload
-
 	default:
 		d.raw = ensureLen(d.raw, expectedRaw)
 
-		nRead, derr := lzss.DecompressInto(d.raw, d.payload, lzss.SignedLenientOptions())
+		decoded, derr := decodeNonDXTMip(d.payload, d.raw, expectedRaw)
 		if derr != nil {
-			return nil, false, errors.Join(ErrLZSSDecompress, derr)
+			return nil, false, derr
 		}
 
-		if nRead != len(d.payload) {
-			return nil, false, errors.Join(ErrLZSSDecompress,
-				fmt.Errorf("%w: consumed %d of %d bytes", lzss.ErrTrailingData, nRead, len(d.payload)))
-		}
-
-		raw = d.raw
+		raw = decoded
 	}
 
 	if isDXT(paxType) {

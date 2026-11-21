@@ -153,17 +153,13 @@ func readMipMapWithLimit(r io.Reader, paxType PaxType, rawLimit int) (*MipMap, e
 
 		raw = dec
 
-	case storedSize == expectedRaw:
-		raw = payload
-
 	default:
-		// Non-DXT: LZSS (signed checksum, lenient).
-		dec, err := lzss.Decompress(payload, expectedRaw, lzss.SignedLenientOptions())
+		decoded, err := decodeNonDXTMip(payload, nil, expectedRaw)
 		if err != nil {
-			return nil, errors.Join(ErrLZSSDecompress, err)
+			return nil, err
 		}
 
-		raw = dec
+		raw = decoded
 	}
 
 	return &MipMap{
@@ -172,6 +168,52 @@ func readMipMapWithLimit(r io.Reader, paxType PaxType, rawLimit int) (*MipMap, e
 		Data:   raw,
 		Type:   paxType,
 	}, nil
+}
+
+// decodeNonDXTMip decodes LZSS payloads and preserves legacy raw payloads.
+func decodeNonDXTMip(payload, dst []byte, expectedRaw int) ([]byte, error) {
+	legacyRaw := len(payload) == expectedRaw
+	opts := lzss.SignedLenientOptions()
+
+	if legacyRaw {
+		// Equal-size payloads are ambiguous; accept LZSS only with its signed checksum verified.
+		opts = &lzss.Options{Checksum: lzss.ChecksumSigned, VerifyChecksum: true}
+	}
+
+	if dst == nil {
+		decoded, err := lzss.Decompress(payload, expectedRaw, opts)
+		if err != nil {
+			if legacyRaw {
+				return payload, nil
+			}
+
+			return nil, errors.Join(ErrLZSSDecompress, err)
+		}
+
+		return decoded, nil
+	}
+
+	nRead, err := lzss.DecompressInto(dst, payload, opts)
+	if err != nil {
+		if legacyRaw {
+			return payload, nil
+		}
+
+		return nil, errors.Join(ErrLZSSDecompress, err)
+	}
+
+	if nRead != len(payload) {
+		if legacyRaw {
+			return payload, nil
+		}
+
+		return nil, errors.Join(
+			ErrLZSSDecompress,
+			fmt.Errorf("%w: consumed %d of %d bytes", lzss.ErrTrailingData, nRead, len(payload)),
+		)
+	}
+
+	return dst, nil
 }
 
 // expectedMipSize returns the expected raw byte size for this mip (decoded/encoded size).
