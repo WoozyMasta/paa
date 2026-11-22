@@ -72,6 +72,57 @@ func TestDirectExportRejectsNonCanonicalMipDimensions(t *testing.T) {
 	}
 }
 
+// TestPremultipliedDXTDecodingAndExportRejected rejects lossy DXT2/DXT4 conversion.
+func TestPremultipliedDXTDecodingAndExportRejected(t *testing.T) {
+	tests := []struct {
+		name        string
+		paxType     PaxType
+		storageType PaxType
+	}{
+		{name: "DXT2", paxType: PaxDXT2, storageType: PaxDXT3},
+		{name: "DXT4", paxType: PaxDXT4, storageType: PaxDXT5},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := encodePAA(t, encoderTestImage(8, 8, true), &EncodeOptions{
+				Type:            tt.storageType,
+				GenerateMipmaps: ptrBool(false),
+			})
+			copy(data[:2], tt.paxType.Bytes())
+
+			p, err := DecodePAA(bytes.NewReader(data))
+			if err != nil {
+				t.Fatalf("DecodePAA: %v", err)
+			}
+
+			if p.Type != tt.paxType {
+				t.Fatalf("PAA type = %v, want %v", p.Type, tt.paxType)
+			}
+
+			if _, err := p.MipMaps[0].Image(); !errors.Is(err, ErrUnsupportedPixelFmt) {
+				t.Fatalf("MipMap.Image() error = %v, want ErrUnsupportedPixelFmt", err)
+			}
+
+			if _, err := Decode(bytes.NewReader(data)); !errors.Is(err, ErrUnsupportedPixelFmt) {
+				t.Fatalf("Decode() error = %v, want ErrUnsupportedPixelFmt", err)
+			}
+
+			if _, err := NewDecoder().Decode(bytes.NewReader(data)); !errors.Is(err, ErrUnsupportedPixelFmt) {
+				t.Fatalf("Decoder.Decode() error = %v, want ErrUnsupportedPixelFmt", err)
+			}
+
+			if _, err := p.ToDDS(); !errors.Is(err, ErrUnsupportedFormat) {
+				t.Fatalf("ToDDS() error = %v, want ErrUnsupportedFormat", err)
+			}
+
+			if _, err := p.ToKTX(); !errors.Is(err, ErrUnsupportedFormat) {
+				t.Fatalf("ToKTX() error = %v, want ErrUnsupportedFormat", err)
+			}
+		})
+	}
+}
+
 // TestDirectExportAllowsMipPayloadAbovePAALimit verifies export accepts an unpacked DXT mip
 // whose raw data exceeds the 24-bit PAA stored-payload limit.
 func TestDirectExportAllowsMipPayloadAbovePAALimit(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 
 // DecodeToDDS decodes a PAA stream and converts it to DDS while preserving mipmaps.
 //
-// DXT1-5, ARGB1555, and ARGB8 PAA types are supported by this direct conversion path.
+// DXT1, DXT3, DXT5, ARGB1555, and ARGB8 PAA types are supported by this direct conversion path.
 func DecodeToDDS(r io.Reader) (*bcn.DDS, error) {
 	p, err := DecodePAA(r)
 	if err != nil {
@@ -27,7 +27,7 @@ func DecodeToDDS(r io.Reader) (*bcn.DDS, error) {
 
 // DecodeToKTX decodes a PAA stream and converts it to KTX while preserving mipmaps.
 //
-// DXT1-5, ARGB1555, and ARGB8 PAA types are supported by this direct conversion path.
+// DXT1, DXT3, DXT5, ARGB1555, and ARGB8 PAA types are supported by this direct conversion path.
 func DecodeToKTX(r io.Reader) (*bcn.KTX, error) {
 	p, err := DecodePAA(r)
 	if err != nil {
@@ -41,7 +41,7 @@ func DecodeToKTX(r io.Reader) (*bcn.KTX, error) {
 // The exported mip payloads share backing storage with p.MipMaps;
 // callers that need independently mutable payloads must copy them before modification.
 //
-// DXT1-5, ARGB1555, and ARGB8 PAA types are exported without re-encoding.
+// DXT1, DXT3, DXT5, ARGB1555, and ARGB8 PAA types are exported without re-encoding.
 // Other PAA formats require explicit pixel decode + re-encode
 // and return ErrUnsupportedFormat here.
 func (p *PAA) ToDDS() (*bcn.DDS, error) {
@@ -62,7 +62,7 @@ func (p *PAA) ToDDS() (*bcn.DDS, error) {
 // The exported mip payloads share backing storage with p.MipMaps;
 // callers that need independently mutable payloads must copy them before modification.
 //
-// DXT1-5, ARGB1555, and ARGB8 PAA types are exported without re-encoding.
+// DXT1, DXT3, DXT5, ARGB1555, and ARGB8 PAA types are exported without re-encoding.
 // Other PAA formats require explicit pixel decode + re-encode
 // and return ErrUnsupportedFormat here.
 func (p *PAA) ToKTX() (*bcn.KTX, error) {

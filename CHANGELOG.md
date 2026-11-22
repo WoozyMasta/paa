@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning][].
 
 * Decode equal-size non-DXT LZSS payloads
   while retaining the legacy raw fallback.
+* Reject DXT2/DXT4 image decoding and DDS/KTX export
+  until premultiplied-alpha conversion is supported.
 * Allow direct DDS/KTX export of raw mip payloads larger than the PAA limit.
 * Reject mip headers with zero dimensions after masking the DXT LZO width flag.
 * Reject invalid images before TexConfig preprocessing.
