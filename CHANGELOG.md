@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning][].
 
 ### Changed
 
+* Encode DXT mip payloads directly into retained buffers when LZO is disabled.
 * Preserve source class inheritance in built-in TexConvert hints.
 
 ### Fixed

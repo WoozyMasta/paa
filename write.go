@@ -283,21 +283,21 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 				return ErrUnsupportedFormat
 			}
 
-			var encErr error
-
-			e.dxtBuf, _, _, encErr = bcn.EncodeImageInto(e.dxtBuf, encodeImg, format, bcnOpts)
-			if encErr != nil {
-				return encErr
-			}
-
-			dxt := e.dxtBuf
-
-			// Retain each mip's payload in its own reusable buffer; the transient
-			// dxtBuf is overwritten by the next mip. Per-mip LZO is used only when
-			// it reduces size, otherwise the raw DXT is retained.
-			buf := e.payload(i)
-
 			if opts != nil && opts.UseLZO {
+				var encErr error
+
+				e.dxtBuf, _, _, encErr = bcn.EncodeImageInto(e.dxtBuf, encodeImg, format, bcnOpts)
+				if encErr != nil {
+					return encErr
+				}
+
+				dxt := e.dxtBuf
+
+				// Retain each mip's payload in its own reusable buffer; the transient
+				// dxtBuf is overwritten by the next mip. Per-mip LZO is used only when
+				// it reduces size, otherwise the raw DXT is retained.
+				buf := e.payload(i)
+
 				required := lzo.MaxCompressedSize(len(dxt))
 				if cap(buf) < required {
 					buf = make([]byte, required)
@@ -317,21 +317,29 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 				if len(comp) < len(dxt) {
 					data = comp
 					useLZ = true
+				} else {
+					if cap(buf) < len(dxt) {
+						buf = make([]byte, len(dxt))
+					}
+
+					buf = buf[:len(dxt)]
+					copy(buf, dxt)
+
+					data = buf
 				}
-			}
 
-			if !useLZ {
-				if cap(buf) < len(dxt) {
-					buf = make([]byte, len(dxt))
+				e.payloads[i] = buf
+			} else {
+				buf := e.payload(i)
+
+				encoded, _, _, encErr := bcn.EncodeImageInto(buf, encodeImg, format, bcnOpts)
+				if encErr != nil {
+					return encErr
 				}
 
-				buf = buf[:len(dxt)]
-				copy(buf, dxt)
-
-				data = buf
+				data = encoded
+				e.payloads[i] = encoded
 			}
-
-			e.payloads[i] = buf
 		} else {
 			// Non-DXT formats always use LZSS, so retain both raw and compressed storage
 			// across mips and repeated Encoder calls.

@@ -236,6 +236,16 @@ func TestEncoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 		t.Fatalf("encode DXT image: %v", err)
 	}
 
+	if enc.dxtBuf != nil {
+		t.Fatal("non-LZO DXT encode retained the transient BCn buffer")
+	}
+
+	if err := enc.EncodeWithOptions(&bytes.Buffer{}, img, &EncodeOptions{
+		Type: PaxDXT5, NormalMapSwizzle: true, UseLZO: true,
+	}); err != nil {
+		t.Fatalf("encode LZO DXT image: %v", err)
+	}
+
 	if len(enc.mipPool) == 0 ||
 		len(enc.mipImages) == 0 ||
 		enc.transform == nil ||
