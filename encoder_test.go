@@ -155,6 +155,81 @@ func TestEncoderMatchesPackage(t *testing.T) {
 	}
 }
 
+// TestEncodeMipGenerationLimits preserves MaxMipCount and MinMipSize selection.
+func TestEncodeMipGenerationLimits(t *testing.T) {
+	tests := []struct {
+		name        string
+		width       int
+		height      int
+		maxMipCount int
+		minMipSize  int
+		wantDims    [][2]uint16
+	}{
+		{
+			name:       "min-size stops on first small dimension",
+			width:      64,
+			height:     32,
+			minMipSize: 8,
+			wantDims:   [][2]uint16{{64, 32}, {32, 16}, {16, 8}},
+		},
+		{
+			name:        "max-count stops before min-size",
+			width:       64,
+			height:      32,
+			maxMipCount: 2,
+			minMipSize:  8,
+			wantDims:    [][2]uint16{{64, 32}, {32, 16}},
+		},
+		{
+			name:        "min-size stops before max-count",
+			width:       64,
+			height:      32,
+			maxMipCount: 8,
+			minMipSize:  8,
+			wantDims:    [][2]uint16{{64, 32}, {32, 16}, {16, 8}},
+		},
+		{
+			name:       "base already meets min-size",
+			width:      64,
+			height:     8,
+			minMipSize: 8,
+			wantDims:   [][2]uint16{{64, 8}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := mipCountForLimits(tt.width, tt.height, tt.maxMipCount, tt.minMipSize); got != len(tt.wantDims) {
+				t.Fatalf("mipCountForLimits() = %d, want %d", got, len(tt.wantDims))
+			}
+
+			img := encoderTestImage(tt.width, tt.height, true)
+			data := encodePAA(t, img, &EncodeOptions{
+				Type:            PaxDXT5,
+				GenerateMipmaps: ptrBool(true),
+				MaxMipCount:     tt.maxMipCount,
+				MinMipSize:      tt.minMipSize,
+			})
+
+			paa, err := DecodePAA(bytes.NewReader(data))
+			if err != nil {
+				t.Fatalf("DecodePAA: %v", err)
+			}
+
+			if len(paa.MipMaps) != len(tt.wantDims) {
+				t.Fatalf("mip count = %d, want %d", len(paa.MipMaps), len(tt.wantDims))
+			}
+
+			for i, want := range tt.wantDims {
+				mip := paa.MipMaps[i]
+				if mip.Width != want[0] || mip.Height != want[1] {
+					t.Fatalf("mip[%d] dimensions = %dx%d, want %dx%d", i, mip.Width, mip.Height, want[0], want[1])
+				}
+			}
+		})
+	}
+}
+
 // TestEncodePixelFormatIntoReusesAndOverwritesBuffer checks reuse and complete output writes.
 func TestEncodePixelFormatIntoReusesAndOverwritesBuffer(t *testing.T) {
 	img := encoderTestImage(4, 3, true)

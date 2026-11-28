@@ -213,8 +213,11 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 	// per-mip swizzle (if any) is applied below.
 	// This keeps CGVA/CXAM consistent with the original content.
 	mipImages := e.mipImages[:0]
+
 	if generateMips {
-		e.mipPool = bcn.GenerateMipmapsInto(e.mipPool, statImg, maxMipCount, useSRGB)
+		mipCount := mipCountForLimits(width, height, maxMipCount, minMipSize)
+		e.mipPool = bcn.GenerateMipmapsInto(e.mipPool, statImg, mipCount, useSRGB)
+
 		if filter != texconfig.MipmapFilterDefault {
 			for level := 1; level < len(e.mipPool); level++ {
 				applyMipmapFilter(e.mipPool[level], level, filter)
@@ -521,6 +524,34 @@ func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOp
 	}
 
 	return nil
+}
+
+// mipCountForLimits includes the base level and stops at the first mip that
+// reaches minMipSize on either dimension or at maxMipCount levels.
+func mipCountForLimits(width, height, maxMipCount, minMipSize int) int {
+	mipCount := 1
+
+	for width > 1 || height > 1 {
+		if width <= minMipSize || height <= minMipSize {
+			break
+		}
+
+		if maxMipCount > 0 && mipCount >= maxMipCount {
+			break
+		}
+
+		if width > 1 {
+			width >>= 1
+		}
+
+		if height > 1 {
+			height >>= 1
+		}
+
+		mipCount++
+	}
+
+	return mipCount
 }
 
 // writeGGATTag writes one canonical GGAT tag header and payload.

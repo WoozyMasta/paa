@@ -77,6 +77,48 @@ func BenchmarkMainFlowEncode(b *testing.B) {
 	}
 }
 
+// BenchmarkEncodeMipGenerationLimit measures custom MinMipSize encoding
+// without LZO.
+func BenchmarkEncodeMipGenerationLimit(b *testing.B) {
+	for _, tc := range []struct {
+		name   string
+		width  int
+		height int
+	}{
+		{name: "512x512", width: 512, height: 512},
+		{name: "2048x2048", width: 2048, height: 2048},
+		{name: "2048x512", width: 2048, height: 512},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			img := encoderTestImage(tc.width, tc.height, true)
+			opts := &EncodeOptions{
+				Type:            PaxDXT5,
+				GenerateMipmaps: ptrBool(true),
+				MinMipSize:      128,
+				BCn:             &bcn.EncodeOptions{QualityLevel: bcn.QualityLevelFast, Workers: 1},
+			}
+
+			var buf bytes.Buffer
+
+			buf.Grow(tc.width*tc.height*4/3 + 4096)
+
+			b.ReportAllocs()
+			b.SetBytes(int64(len(img.Pix)))
+			b.ResetTimer()
+
+			for i := 0; i < b.N; i++ {
+				buf.Reset()
+
+				if err := EncodeWithOptions(&buf, img, opts); err != nil {
+					b.Fatalf("encode: %v", err)
+				}
+
+				mainFlowSinkSize = buf.Len()
+			}
+		})
+	}
+}
+
 // BenchmarkMainFlowDecode measures decoding the main-flow PAA fixture.
 func BenchmarkMainFlowDecode(b *testing.B) {
 	f := requireMainFlowBenchFixture(b)
