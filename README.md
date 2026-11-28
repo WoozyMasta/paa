@@ -70,12 +70,12 @@ The package-level API is intended for one-off operations.
 
 ## Concurrency and performance
 
-Default worker settings suit a single texture.
-For batches, parallelize across files and set BCn workers to `1` per call,
-using one `Encoder` or `Decoder` per goroutine.
-PAA decoding defaults to `min(GOMAXPROCS, 4)` BCn workers
-because its LZO decompression step is serial.
-Set a non-zero worker count in `DecodeOptions.BCn` to override it.
+For batches, use one `Encoder` or `Decoder` per goroutine.
+Set `DecodeOptions.BCn.Workers` to `1` to decode each texture sequentially.
+PAA passes BCn options through unchanged: nil options and `Workers <= 0`
+use BCn's automatic worker selection, `Workers=1` is sequential,
+and `Workers > 1` is an upper bound on parallelism.
+LZO decompression is sequential per mip.
 
 [paa]: https://pkg.go.dev/github.com/woozymasta/paa
 [paa-format]: https://community.bistudio.com/wiki/PAA_File_Format

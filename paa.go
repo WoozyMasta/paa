@@ -15,10 +15,10 @@ and [EncodeWithTexConfig] allow explicit or filename-based settings.
 [Encoder] and [Decoder] reuse buffers across calls.
 Use [Encoder.Reset] or [Decoder.Reset] to release retained memory.
 
-For batch processing, use one encoder or decoder per goroutine
-and parallelize across textures with one BCn worker per call.
-PAA decoding defaults to at most min(GOMAXPROCS, 4) BCn workers
-because its LZO step is serial.
+For batch processing, use one encoder or decoder per goroutine.
+Set `DecodeOptions.BCn.Workers` to 1 to decode each texture sequentially.
+Otherwise, BCn selects its automatic worker count when options are nil
+or `Workers` is non-positive. LZO decompression is sequential per mip.
 
 To register PAA with [image.Decode] and [image.DecodeConfig],
 blank-import [github.com/woozymasta/paa/img].

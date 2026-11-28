@@ -64,11 +64,12 @@ type EncodeOptions struct {
 }
 
 // DecodeOptions configures PAA decoding.
-// BCn options are forwarded to the BCn decoder.
-// When Workers is zero or BCn is nil, PAA uses min(GOMAXPROCS, 4) workers
-// because LZO decompression is serial.
+// BCn options are passed directly to the BCn decoder.
+// A nil DecodeOptions or BCn field uses BCn defaults. Workers <= 0 selects
+// automatic worker selection, Workers=1 selects sequential decoding, and
+// Workers > 1 sets an upper bound on parallelism. LZO decompression is
+// sequential per mip.
 type DecodeOptions struct {
-	// BCn overrides DXT/BCn decoding options (workers).
-	// Nil uses PAA's decode defaults.
+	// BCn configures DXT/BCn decoding; nil uses BCn defaults.
 	BCn *bcn.DecodeOptions
 }
