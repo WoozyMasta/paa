@@ -88,10 +88,14 @@ func readPaxType(r io.Reader) (PaxType, error) {
 	return pType, nil
 }
 
-// remainingBytes reports how many bytes remain to be read when r is seekable.
+// remainingBytes reports the unread length from a known reader bound or seek position.
 // All decode paths wrap their reader with ensureSeeker first,
 // so this lets size fields from untrusted input be validated against the actual stream length.
 func remainingBytes(r io.Reader) (int64, bool) {
+	if reader, ok := r.(*bytes.Reader); ok {
+		return int64(reader.Len()), true
+	}
+
 	s, ok := r.(io.Seeker)
 	if !ok {
 		return 0, false

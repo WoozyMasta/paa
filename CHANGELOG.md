@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning][].
 
 ### Changed
 
+* Avoid seeks when checking remaining bytes on in-memory PAA readers.
 * Delegate automatic DXT decode worker selection to BCn.
 * Encode DXT mip payloads directly into retained buffers when LZO is disabled.
 * Preserve source class inheritance in built-in TexConvert hints.

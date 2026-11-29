@@ -49,6 +49,30 @@ func TestEnsureSeekerRejectsOversizedInput(t *testing.T) {
 	}
 }
 
+// TestRemainingBytesUsesKnownReaderBounds checks lengths without moving the reader.
+func TestRemainingBytesUsesKnownReaderBounds(t *testing.T) {
+	t.Run("bytes.Reader", func(t *testing.T) {
+		reader := bytes.NewReader([]byte("abcdef"))
+		if _, err := reader.Seek(2, io.SeekStart); err != nil {
+			t.Fatal(err)
+		}
+
+		remaining, known := remainingBytes(reader)
+		if !known || remaining != 4 {
+			t.Fatalf("remainingBytes() = (%d, %t), want (4, true)", remaining, known)
+		}
+
+		position, err := reader.Seek(0, io.SeekCurrent)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if position != 2 {
+			t.Fatalf("reader position = %d, want 2", position)
+		}
+	})
+}
+
 // TestDecodeRejectsOversizedGGATTag checks tag payload limits across decode paths.
 func TestDecodeRejectsOversizedGGATTag(t *testing.T) {
 	data := paaWithGGATs([]ggatEntry{{name: "LARG", size: maxGGATTagBytes + 1}})
