@@ -21,13 +21,15 @@ type mipBlock struct {
 // (e.g. converting many TGA/PNG files).
 // Buffers grow to fit the largest image seen and are reused for smaller ones,
 // so the steady-state allocation count drops to near zero.
+// Input-image references are dropped when each encode call returns;
+// generated mip buffers remain available for reuse.
 //
 // An Encoder is NOT safe for concurrent use; create one per worker goroutine
 // (combine with BCn Workers=1 for the best batch throughput).
 // The zero value is ready to use; NewEncoder is provided for clarity.
 type Encoder struct {
-	mipPool   []*image.NRGBA // reusable mip-chain buffers (bcn.GenerateMipmapsInto)
-	mipImages []image.Image  // reusable view of the selected mip levels
+	mipPool   []*image.NRGBA // reusable mip chain; index 0 temporarily aliases the encode input
+	mipImages []image.Image  // temporary view of selected mip levels, cleared after each encode
 	transform *image.NRGBA   // reusable per-mip normal-map/channel transform
 	dxtBuf    []byte         // transient per-mip BCn output, reused each mip
 	rawBuf    []byte         // reusable encoded pixel data for non-DXT mip levels

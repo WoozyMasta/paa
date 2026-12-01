@@ -22,6 +22,16 @@ type serializedImage struct {
 	concurrent atomic.Bool
 }
 
+// encoderErrorWriter returns its configured error for every write.
+type encoderErrorWriter struct {
+	err error // write error returned to the encoder
+}
+
+// Write returns the configured error without writing data.
+func (w encoderErrorWriter) Write([]byte) (int, error) {
+	return 0, w.err
+}
+
 // TestEncodeDoesNotReadImageConcurrently protects non-concurrent image implementations.
 func TestEncodeDoesNotReadImageConcurrently(t *testing.T) {
 	img := &serializedImage{Image: encoderTestImage(64, 64, true)}
@@ -289,6 +299,75 @@ func TestEncoderReuseStable(t *testing.T) {
 	}
 }
 
+// TestEncoderReleasesInputImagesAfterEncode verifies borrowed images are dropped on return.
+func TestEncoderReleasesInputImagesAfterEncode(t *testing.T) {
+	writeErr := errors.New("write failed")
+
+	for _, tt := range []struct {
+		name         string
+		generateMips bool
+		failWrite    bool
+	}{
+		{name: "generated mip chain", generateMips: true},
+		{name: "single base image"},
+		{name: "write error", generateMips: true, failWrite: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			enc := NewEncoder()
+			img := encoderTestImage(32, 24, true)
+			opts := &EncodeOptions{Type: PaxARGB8, GenerateMipmaps: ptrBool(tt.generateMips)}
+
+			var err error
+
+			if tt.failWrite {
+				err = enc.EncodeWithOptions(encoderErrorWriter{err: writeErr}, img, opts)
+				if !errors.Is(err, writeErr) {
+					t.Fatalf("encode error = %v, want %v", err, writeErr)
+				}
+			} else {
+				err = enc.EncodeWithOptions(&bytes.Buffer{}, img, opts)
+				if err != nil {
+					t.Fatalf("encode: %v", err)
+				}
+			}
+
+			if len(enc.mipImages) != 0 || cap(enc.mipImages) == 0 {
+				t.Fatalf(
+					"mipImages has len=%d cap=%d, want len=0 and retained capacity",
+					len(enc.mipImages), cap(enc.mipImages),
+				)
+			}
+
+			for i, mip := range enc.mipImages[:cap(enc.mipImages)] {
+				if mip != nil {
+					t.Fatalf("Encoder retained mipImages[%d] after encode", i)
+				}
+			}
+
+			if tt.generateMips {
+				if len(enc.mipPool) < 2 || enc.mipPool[0] != nil || enc.mipPool[1] == nil {
+					t.Fatal("Encoder retained the input image or did not retain generated mip buffers")
+				}
+
+				reusableMip := enc.mipPool[1]
+				if err := enc.EncodeWithOptions(
+					&bytes.Buffer{}, encoderTestImage(32, 24, false), opts,
+				); err != nil {
+					t.Fatalf("encode after cleanup: %v", err)
+				}
+
+				if enc.mipPool[0] != nil {
+					t.Fatal("Encoder retained the second input image in mipPool[0]")
+				}
+
+				if enc.mipPool[1] != reusableMip {
+					t.Fatal("Encoder did not reuse the generated mip buffer")
+				}
+			}
+		})
+	}
+}
+
 // TestEncoderResetReleasesBuffersAndRemainsUsable checks reset and subsequent encoding.
 func TestEncoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	var zero Encoder
@@ -322,7 +401,8 @@ func TestEncoderResetReleasesBuffersAndRemainsUsable(t *testing.T) {
 	}
 
 	if len(enc.mipPool) == 0 ||
-		len(enc.mipImages) == 0 ||
+		len(enc.mipImages) != 0 ||
+		cap(enc.mipImages) == 0 ||
 		enc.transform == nil ||
 		len(enc.dxtBuf) == 0 ||
 		len(enc.rawBuf) == 0 ||

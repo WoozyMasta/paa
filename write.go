@@ -53,6 +53,17 @@ func EncodeWithOptionsAndMetadataHeaders(w io.Writer, img image.Image, opts *Enc
 // encodeWithOptions performs the full encode flow and optionally fills metadata,
 // reusing the Encoder's buffers across calls.
 func (e *Encoder) encodeWithOptions(w io.Writer, img image.Image, opts *EncodeOptions, meta *MetadataHeaders) error {
+	defer func() {
+		// Drop borrowed input references but keep generated mip buffers for reuse.
+		if len(e.mipPool) > 0 {
+			e.mipPool[0] = nil
+		}
+
+		clear(e.mipImages[:cap(e.mipImages)])
+
+		e.mipImages = e.mipImages[:0]
+	}()
+
 	width, height, err := validateImageBounds(img)
 	if err != nil {
 		return err

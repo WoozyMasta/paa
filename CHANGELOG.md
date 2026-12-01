@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning][].
 
 ### Changed
 
+* Release source-image references after reusable encoder calls
+  while retaining mip buffers.
 * Avoid seeks when checking remaining bytes on in-memory PAA readers.
 * Delegate automatic DXT decode worker selection to BCn.
 * Encode DXT mip payloads directly into retained buffers when LZO is disabled.
