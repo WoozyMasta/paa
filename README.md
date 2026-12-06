@@ -77,5 +77,13 @@ use BCn's automatic worker selection, `Workers=1` is sequential,
 and `Workers > 1` is an upper bound on parallelism.
 LZO decompression is sequential per mip.
 
+## Disclaimer
+
+This is an independent project and is not affiliated with,
+endorsed by, or authorized by Bohemia Interactive a.s.
+
+All referenced trademarks and product names belong to their respective owners
+and are used solely for identification and compatibility purposes.
+
 [paa]: https://pkg.go.dev/github.com/woozymasta/paa
 [paa-format]: https://community.bistudio.com/wiki/PAA_File_Format
