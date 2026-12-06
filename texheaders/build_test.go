@@ -5,7 +5,10 @@
 package texheaders
 
 import (
+	"bytes"
+	"encoding/binary"
 	"errors"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -13,6 +16,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/woozymasta/paa"
 )
 
 // TestBuilder_BuildMatchesFixture compares generated entries with the binary fixture.
@@ -137,6 +142,198 @@ func TestBuilder_FailFastInvalid(t *testing.T) {
 	_, err = b.Build()
 	if !errors.Is(err, ErrUnsupportedInputFormat) {
 		t.Fatalf("Build(fail fast) error = %v, want %v", err, ErrUnsupportedInputFormat)
+	}
+}
+
+// TestBuilderRejectsInvalidMipSpans checks malformed PAA mip metadata is rejected.
+func TestBuilderRejectsInvalidMipSpans(t *testing.T) {
+	t.Parallel()
+
+	original, err := os.ReadFile("../testdata/test_co.paa")
+	if err != nil {
+		t.Fatalf("ReadFile(test_co.paa): %v", err)
+	}
+
+	metadata, err := paa.DecodeMetadataHeadersBytes(original)
+	if err != nil {
+		t.Fatalf("DecodeMetadataHeadersBytes(test_co.paa): %v", err)
+	}
+
+	if len(metadata.MipHeaders) < 2 {
+		t.Fatalf("test_co.paa has %d mip headers, want at least 2", len(metadata.MipHeaders))
+	}
+
+	sffoTag := bytes.Index(original, []byte("GGATSFFO"))
+	if sffoTag < 0 {
+		t.Fatal("test_co.paa has no SFFO tag")
+	}
+
+	const sffoSize = 64
+
+	if got := binary.LittleEndian.Uint32(original[sffoTag+8 : sffoTag+12]); got != sffoSize {
+		t.Fatalf("SFFO size = %d, want %d", got, sffoSize)
+	}
+
+	sffoStart := sffoTag + 12
+	if sffoStart+sffoSize > len(original) {
+		t.Fatalf("SFFO span ends beyond fixture size: %d > %d", sffoStart+sffoSize, len(original))
+	}
+
+	first := metadata.MipHeaders[0]
+	last := metadata.MipHeaders[0]
+
+	for _, mip := range metadata.MipHeaders[1:] {
+		if uint64(mip.Offset)+7+uint64(mip.EncodedSize) >
+			uint64(last.Offset)+7+uint64(last.EncodedSize) {
+			last = mip
+		}
+	}
+
+	if first.EncodedSize < 8 {
+		t.Fatalf("first mip encoded size = %d, want at least 8", first.EncodedSize)
+	}
+
+	tests := []struct {
+		name       string
+		wantReason string
+		mutate     func(*testing.T, []byte) []byte
+	}{
+		{
+			name:       "truncated payload",
+			wantReason: "exceeds file size",
+			mutate: func(t *testing.T, data []byte) []byte {
+				end := int(last.Offset) + 7 + int(last.EncodedSize)
+				if end == 0 || end > len(data) {
+					t.Fatalf("last mip end = %d, file size = %d", end, len(data))
+				}
+
+				return data[:end-1]
+			},
+		},
+		{
+			name:       "zero width",
+			wantReason: "zero dimensions",
+			mutate: func(_ *testing.T, data []byte) []byte {
+				offset := int(first.Offset)
+				binary.LittleEndian.PutUint16(data[offset:offset+2], 0)
+
+				return data
+			},
+		},
+		{
+			name:       "zero encoded size",
+			wantReason: "zero encoded size",
+			mutate: func(_ *testing.T, data []byte) []byte {
+				offset := int(first.Offset) + 4
+				clear(data[offset : offset+3])
+
+				return data
+			},
+		},
+		{
+			name:       "repeated SFFO offset",
+			wantReason: "overlaps",
+			mutate: func(_ *testing.T, data []byte) []byte {
+				binary.LittleEndian.PutUint32(data[sffoStart+4:], first.Offset)
+
+				return data
+			},
+		},
+		{
+			name:       "overlapping mip spans",
+			wantReason: "overlaps",
+			mutate: func(_ *testing.T, data []byte) []byte {
+				overlapOffset := first.Offset + 7
+				binary.LittleEndian.PutUint32(data[sffoStart+4:], overlapOffset)
+
+				offset := int(overlapOffset)
+				binary.LittleEndian.PutUint16(data[offset:offset+2], 1)
+				binary.LittleEndian.PutUint16(data[offset+2:offset+4], 1)
+
+				data[offset+4] = 1
+				data[offset+5] = 0
+				data[offset+6] = 0
+
+				return data
+			},
+		},
+		{
+			name:       "empty mip chain",
+			wantReason: "no mipmaps",
+			mutate: func(_ *testing.T, data []byte) []byte {
+				for offset := sffoStart; offset+4 <= sffoStart+sffoSize; offset += 4 {
+					mipOffset := binary.LittleEndian.Uint32(data[offset : offset+4])
+					if mipOffset == 0 {
+						continue
+					}
+
+					mipHeader := int(mipOffset)
+					binary.LittleEndian.PutUint32(data[mipHeader:mipHeader+4], 0)
+				}
+
+				return data
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			data := append([]byte(nil), original...)
+			data = tt.mutate(t, data)
+
+			baseDir := t.TempDir()
+			paaPath := filepath.Join(baseDir, "damaged.paa")
+
+			if err := os.WriteFile(paaPath, data, 0o600); err != nil {
+				t.Fatalf("WriteFile(damaged.paa): %v", err)
+			}
+
+			builder := NewBuilder(BuildOptions{BaseDir: baseDir})
+			if err := builder.Append(paaPath); err != nil {
+				t.Fatalf("Append(damaged.paa): %v", err)
+			}
+
+			if _, err := builder.Build(); err == nil || !strings.Contains(err.Error(), tt.wantReason) {
+				t.Fatalf("Build() error = %v, want reason containing %q", err, tt.wantReason)
+			}
+
+			skipBuilder := NewBuilder(BuildOptions{BaseDir: baseDir, SkipInvalid: true})
+			if err := skipBuilder.Append(paaPath); err != nil {
+				t.Fatalf("Append(damaged.paa) with SkipInvalid: %v", err)
+			}
+
+			file, err := skipBuilder.Build()
+			if err != nil {
+				t.Fatalf("Build(SkipInvalid): %v", err)
+			}
+
+			issues := skipBuilder.Issues()
+			if len(file.Textures) != 0 || len(issues) != 1 {
+				t.Fatalf(
+					"SkipInvalid result has %d textures and %d issues, want 0 and 1",
+					len(file.Textures), len(issues),
+				)
+			}
+
+			if !strings.Contains(issues[0].Error, tt.wantReason) {
+				t.Fatalf(
+					"SkipInvalid issue = %q, want reason containing %q",
+					issues[0].Error,
+					tt.wantReason,
+				)
+			}
+
+			writeBuilder := NewBuilder(BuildOptions{BaseDir: baseDir})
+			if err := writeBuilder.Append(paaPath); err != nil {
+				t.Fatalf("Append(damaged.paa) before Write: %v", err)
+			}
+
+			if err := writeBuilder.Write(io.Discard); err == nil || !strings.Contains(err.Error(), tt.wantReason) {
+				t.Fatalf("Write() error = %v, want reason containing %q", err, tt.wantReason)
+			}
+		})
 	}
 }
 

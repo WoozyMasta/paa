@@ -368,6 +368,10 @@ func (b *Builder) buildEntry(input buildInput, decoder *paa.Decoder) (TextureEnt
 		return entry, fmt.Errorf("scan paa metadata: %w", err)
 	}
 
+	if err := validateMipSpans(meta.MipHeaders, info.Size()); err != nil {
+		return entry, fmt.Errorf("validate PAA mip metadata: %w", err)
+	}
+
 	paxFormat, err := paxTypeToU8(meta.Type)
 	if err != nil {
 		return entry, err
@@ -396,6 +400,47 @@ func (b *Builder) buildEntry(input buildInput, decoder *paa.Decoder) (TextureEnt
 	}
 
 	return entry, nil
+}
+
+// validateMipSpans checks that mip headers describe non-empty, in-file, disjoint spans.
+func validateMipSpans(mips []paa.MipHeader, fileSize int64) error {
+	if len(mips) == 0 {
+		return errors.New("PAA has no mipmaps")
+	}
+
+	if fileSize < 0 {
+		return fmt.Errorf("negative PAA file size: %d", fileSize)
+	}
+
+	const mipHeaderSize = uint64(7)
+
+	for i, mip := range mips {
+		if mip.Width == 0 || mip.Height == 0 {
+			return fmt.Errorf("mipmap[%d] has zero dimensions (%d x %d)", i, mip.Width, mip.Height)
+		}
+
+		if mip.EncodedSize == 0 {
+			return fmt.Errorf("mipmap[%d] has zero encoded size", i)
+		}
+
+		start := uint64(mip.Offset)
+		end := start + mipHeaderSize + uint64(mip.EncodedSize)
+
+		if end > uint64(fileSize) {
+			return fmt.Errorf("mipmap[%d] span end %d exceeds file size %d", i, end, fileSize)
+		}
+
+		for j := range i {
+			previousStart := uint64(mips[j].Offset)
+			previousEnd := previousStart + mipHeaderSize + uint64(mips[j].EncodedSize)
+
+			if start < previousEnd && previousStart < end {
+				return fmt.Errorf("mipmap[%d] span overlaps mipmap[%d]", i, j)
+			}
+		}
+	}
+
+	return nil
 }
 
 // resolveSuffixType resolves suffix type with optional per-path override.
