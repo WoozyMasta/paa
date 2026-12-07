@@ -14,11 +14,12 @@ and this project adheres to [Semantic Versioning][].
 ### Removed
 -->
 
-## Unreleased
+## [0.7.0][] - 2026-12-07
 
 ### Added
 
-* Integrate the `texheaders` package for `texHeaders.bin` operations.
+* Add the `texheaders` package for reading, writing,
+  validating, and building DayZ/Arma texHeaders.bin indexes.
 * Expose each mip’s stored payload size
   and DXT LZO state through MipHeader metadata.
 
@@ -30,6 +31,10 @@ and this project adheres to [Semantic Versioning][].
 * Delegate automatic DXT decode worker selection to BCn.
 * Encode DXT mip payloads directly into retained buffers when LZO is disabled.
 * Preserve source class inheritance in built-in TexConvert hints.
+* Generate only the mip levels required by MaxMipCount and MinMipSize.
+* Lower the minimum supported Go version from 1.25 to 1.22.
+* Update BCn to v0.8.0, LZO to v0.3.4, and LZSS to v0.3.1,
+  eliminating the indirect dependency on golang.org/x/sys.
 
 ### Fixed
 
@@ -40,6 +45,8 @@ and this project adheres to [Semantic Versioning][].
 * Allow direct DDS/KTX export of raw mip payloads larger than the PAA limit.
 * Reject mip headers with zero dimensions after masking the DXT LZO width flag.
 * Reject invalid images before TexConfig preprocessing.
+
+[0.7.0]: https://github.com/WoozyMasta/paa/compare/v0.6.0...v0.7.0
 
 ## [0.6.0][] - 2026-10-20
 

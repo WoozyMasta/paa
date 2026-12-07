@@ -14,11 +14,12 @@ for choosing formats and swizzles during encoding.
 
 ## Features
 
-* Decode and encode PAA (DXT1, DXT5, ARGB8, ARGB1555, ARGB4444, GRAYA/AI88)
+* Decode and encode PAA
+  (DXT1, DXT3, DXT5, ARGB8, ARGB1555, ARGB4444, GRAYA/AI88)
 * Mipmap support; LZO and LZSS decompression for mip data
 * Optional registration with `image` via `paa/img`
-* TexConvert.cfg‑style resolution via `texconfig` (suffix → format/swizzle/etc.)
-* Read, write and build `texHeaders.bin` indexes with `texheaders`
+* TexConvert.cfg‑style resolution via [texconfig] (suffix → format/swizzle/etc.)
+* Read, write and build `texHeaders.bin` indexes with [texheaders]
 
 ## Installation
 
@@ -86,4 +87,6 @@ All referenced trademarks and product names belong to their respective owners
 and are used solely for identification and compatibility purposes.
 
 [paa]: https://pkg.go.dev/github.com/woozymasta/paa
+[texconfig]: https://pkg.go.dev/github.com/woozymasta/paa/texconfig
+[texheaders]: https://pkg.go.dev/github.com/woozymasta/paa/texheaders
 [paa-format]: https://community.bistudio.com/wiki/PAA_File_Format
